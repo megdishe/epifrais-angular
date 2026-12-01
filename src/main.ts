@@ -162,7 +162,11 @@ class App {
   }
   async ngOnInit() {
     await this.reload();
-    if (new URLSearchParams(location.search).has("retour")) {
+    const query = new URLSearchParams(location.search);
+    if (query.get("action") === "scanner") {
+      await this.entry();
+      this.cd.markForCheck();
+    } else if (query.has("retour") || query.get("action") === "formule") {
       this.view = "account";
       history.replaceState(null, "", "/");
       this.cd.markForCheck();

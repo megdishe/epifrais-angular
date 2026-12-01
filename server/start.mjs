@@ -16,6 +16,7 @@ const root = resolve("dist/app/browser"),
     ".gz": "application/octet-stream",
     ".webmanifest": "application/manifest+json",
     ".wasm": "application/wasm",
+    ".pdf": "application/pdf",
     ".txt": "text/plain",
   };
 const index = process.argv.indexOf("--port");

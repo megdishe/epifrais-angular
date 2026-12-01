@@ -1,3 +1,4 @@
+import { publisher } from "./public-site.mjs";
 const categories = [
   "Restauration",
   "Transport",
@@ -164,6 +165,13 @@ export async function api(req, env) {
         fail(400, "Données invalides.");
       }
     };
+    if (path === "/api/public-ad" && req.method === "GET") {
+      const client = publisher(env);
+      const slot = env.ADSENSE_SLOT;
+      if (user?.paid_until > now || !client || !/^\d{10}$/.test(slot || "") || env.ADSENSE_READY !== "yes")
+        return json({placement:null});
+      return json({placement:{client,slot}});
+    }
     const display = (u) => ({
       name: u.name,
       login: u.login,

@@ -59,3 +59,18 @@ test("Deux comptes, isolation des justificatifs, contrôles TVA et suppression d
   );
   assert.equal((await invoke("expenses", "GET", null, a)).status, 401);
 });
+
+test("Annonce réservée aux visiteurs et comptes gratuits après activation", async () => {
+  const env = { DB:openDB(':memory:'), ADSENSE_CLIENT:'ca-pub-1234567890123456', ADSENSE_SLOT:'1234567890' };
+  const origin='https://test.example';
+  const ad=async(cookie='') => (await api(new Request(origin+'/api/public-ad',{headers:{cookie}}),env)).json();
+  assert.equal((await ad()).placement,null);
+  env.ADSENSE_READY='yes';
+  assert.equal((await ad()).placement.slot,env.ADSENSE_SLOT);
+  const register=await api(new Request(origin+'/api/register',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({name:'Tester',login:'tester',password:'MotDePasseTestLong'})}),env);
+  assert.equal(register.status,200);
+  const session=register.headers.get('set-cookie').split(';')[0];
+  assert.equal((await ad(session)).placement.client,env.ADSENSE_CLIENT);
+  await env.DB.prepare('UPDATE users SET paid_until=? WHERE login=?').bind(Math.floor(Date.now()/1000)+3600,'tester').run();
+  assert.equal((await ad(session)).placement,null);
+});

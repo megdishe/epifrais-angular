@@ -26,3 +26,29 @@ Le compte se crée avec un identifiant et un mot de passe. Le profil peut être 
 ## Monétisation
 
 Configurer le portail client dans Stripe, définir STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET comme secrets de l’environnement puis enregistrer le webhook HTTPS `/api/stripe/webhook` pour customer.subscription.created, customer.subscription.updated et customer.subscription.deleted. Utiliser les identifiants de test pour valider création, renouvellement, expiration et annulation avant de passer au mode réel. Les clés et les données de clients ne doivent jamais être commitées dans Git. L’éditeur doit renseigner ses informations de vente et de confidentialité avant commercialisation.
+
+## Héberger gratuitement sur un sous-domaine Cloudflare
+
+L’offre à utiliser est **Workers Free** avec **D1 Free**. Le sous-domaine HTTPS workers.dev est inclus. L’application Angular, les fichiers OCR et les photos de justificatifs restent sous le contrôle du titulaire du compte. Les fichiers publics sont servis par Workers Static Assets. La base D1 gratuite est limitée à 500 Mo par base et peut se remplir rapidement avec les photos. Le stockage de compte total est limité à 5 Go et le Worker à 100 000 requêtes dynamiques par jour. Ces plafonds et l’offre peuvent évoluer.
+
+1. Créer ou ouvrir un compte Cloudflare sur le plan gratuit. Depuis Workers & Pages, choisir le sous-domaine workers.dev du compte.
+2. Sur un Mac avec Node 24.15 ou supérieur, cloner le dépôt GitHub et exécuter les commandes suivantes à sa racine.
+
+```sh
+npm ci
+npx --yes wrangler@4.170.0 login
+npm run deploy:free
+```
+
+Le script retrouve la base D1 nommée **epifrais**, la crée au premier déploiement, applique les migrations, puis publie l’API et les ressources statiques. Wrangler affiche l’URL effective. Réutiliser la commande deploy:free pour les versions suivantes. Les documents déjà stockés sur un autre hébergement nécessitent une migration distincte. Un domaine acheté comme un .fr peut être rattaché ultérieurement.
+
+## Activer les revenus publicitaires
+
+L’entrée publique contient un guide et un emplacement responsive manuel. Les utilisateurs gratuits peuvent ouvrir ce guide depuis le carnet. Le sponsor direct reste disponible dans le tableau de bord. Le serveur vérifie la session avant chaque chargement de l’emplacement AdSense. Un abonnement actif exclut les annonces quand le visiteur est connecté. Les écrans contenant des reçus ne chargent aucun script AdSense.
+
+1. Dans AdSense, ajouter le site public sous le nom de domaine accepté par Google. Créer un bloc display responsive. Dans les paramètres du Worker Cloudflare, définir **ADSENSE_CLIENT** (identifiant ca-pub- à 16 chiffres). Le site publie alors la ligne de vérification à **/ads.txt**. Choisir la vérification par ads.txt dans AdSense.
+2. Publier les mentions de l’éditeur et la politique de confidentialité correspondant aux traitements réels. Dans AdSense, publier le message **Réglementations européennes** de la CMP Google pour ce site, avec possibilité de refuser ou modifier son choix. Désactiver les annonces automatiques pour ce domaine afin d’utiliser uniquement le bloc manuel. Vérifier tout autre message exigé selon les pays servis.
+3. Après acceptation du site et activation des annonces dans AdSense, définir **ADSENSE_SLOT** (identifiant numérique du bloc à 10 chiffres) et **ADSENSE_READY=yes** sur le Worker. Appliquer les changements. Sur Docker, ces trois valeurs se configurent via l’environnement Compose.
+4. Vérifier le formulaire de consentement et sa révocation, puis les rapports d’impressions dans AdSense. L’affichage dépend de la disponibilité de l’inventaire et du consentement. Une ouverture de page peut produire zéro impression rémunérée. Les revenus et les versements se consultent chez Google.
+
+Le guide public sert de page d’entrée. L’adresse **/?carnet=1** ouvre directement l’application. Les variables de publicité sont facultatives. En leur absence, le guide et l’application restent utilisables. La commande de déploiement conserve les variables du Worker. Aucune clé Stripe ni donnée client ne doit être publiée sur GitHub.

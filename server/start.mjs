@@ -2,6 +2,7 @@ import http from "node:http";
 import { openDB } from "./sqlite.mjs";
 import { mkdirSync, readFileSync, existsSync } from "node:fs";
 import { resolve, extname, sep } from "node:path";
+import { publicRoute } from "./public-site.mjs";
 import { api } from "./api.mjs";
 const store = resolve(process.env.DATA_DIR || "data");
 mkdirSync(store, { recursive: true });
@@ -24,6 +25,10 @@ http
     try {
       const origin = process.env.PUBLIC_ORIGIN || "http://" + req.headers.host,
         url = new URL(req.url, origin);
+      const route = publicRoute(new Request(url, {method: req.method, headers: {cookie: req.headers.cookie || ""}}), process.env);
+      if (route) {
+        res.writeHead(route.status, Object.fromEntries(route.headers)); res.end(await route.text()); return;
+      }
       if (url.pathname.startsWith("/api/")) {
         const chunks = [];
         let size = 0;

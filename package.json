@@ -6,7 +6,8 @@
     "build": "node scripts/assets.mjs && ng build",
     "start": "node server/start.mjs",
     "dev": "node server/start.mjs",
-    "test": "node --test server/api.test.mjs"
+    "test": "node --test server/api.test.mjs",
+    "deploy:free": "npm run build && node scripts/deploy-free.mjs"
   },
   "keywords": [],
   "author": "",

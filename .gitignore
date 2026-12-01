@@ -5,3 +5,6 @@ data/
 .env
 *.tgz
 public/ocr/
+.wrangler/
+.wrangler.epifrais.json
+.dev.vars*

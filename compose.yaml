@@ -1,0 +1,13 @@
+services:
+  epifrais:
+    build: .
+    ports: ["3000:3000"]
+    volumes: ["epifrais-data:/app/data"]
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:3000}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SPONSOR_NAME: ${SPONSOR_NAME:-}
+      SPONSOR_URL: ${SPONSOR_URL:-}
+volumes:
+  epifrais-data:

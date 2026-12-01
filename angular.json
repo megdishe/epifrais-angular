@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "projects": {
+    "epifrais": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/app",
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.json",
+            "assets": [{ "glob": "**/*", "input": "public", "output": "/" }],
+            "styles": ["src/styles.css"],
+            "outputHashing": "all",
+            "optimization": { "scripts": true, "styles": true, "fonts": false },
+            "extractLicenses": true
+          }
+        }
+      }
+    }
+  }
+}

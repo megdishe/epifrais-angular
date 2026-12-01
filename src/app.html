@@ -1,0 +1,475 @@
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <span class="logo"><ico name="receipt" /></span>ÉpiFrais
+    </div>
+    <nav aria-label="Navigation principale">
+      @for (
+        n of [
+          ["overview", "grid", "Tableau de bord"],
+          ["expenses", "receipt", "Mes dépenses"],
+          ["exports", "download", "Exports PDF"],
+          ["account", "user", "Mon compte"],
+        ];
+        track n[0]
+      ) {
+        <button [class.active]="view === n[0]" (click)="nav(n[0])">
+          <ico [name]="n[1]" /><span>{{ n[2] }}</span>
+        </button>
+      }
+    </nav>
+    <div class="sidefoot"><ico name="shield" /> Espace personnel</div>
+  </aside>
+  <div class="workspace">
+    <header>
+      <span class="crumb"
+        ><ico name="folder" /> Mon espace <i>/</i> <b>{{ label }}</b></span
+      ><span class="mobilebrand"><ico name="receipt" /> ÉpiFrais</span
+      ><button class="user" (click)="user ? nav('account') : auth()">
+        <span class="avatar"><ico name="user" /></span
+        >{{ user?.name || "Se connecter" }}
+      </button>
+    </header>
+    <main>
+      <div class="titlebar">
+        <h1>{{ label }}</h1>
+        @if (view !== "account") {
+          <label class="period"
+            ><ico name="calendar" /><select
+              aria-label="Période"
+              [(ngModel)]="month"
+            >
+              <option value="">Tous les mois</option>
+              @for (m of months; track m) {
+                <option [value]="m">{{ monthLabel(m) }}</option>
+              }
+            </select></label
+          >
+        }
+      </div>
+      @if (message) {
+        <p class="notice" role="status">{{ message }}</p>
+      }
+      @if (view === "overview") {
+        <section class="hero">
+          <div class="herotext">
+            <div class="eyebrow"><span class="dot"></span> CAPTURE OCR</div>
+            <h2>Scanner un<br /><em>justificatif.</em></h2>
+            <p>Photographiez votre reçu pour préremplir une note de frais.</p>
+            <button class="lime" (click)="entry()">
+              <ico name="scan" /> Scanner un reçu
+            </button>
+          </div>
+          <div class="illustration" aria-hidden="true">
+            <div class="orbit o1"></div>
+            <div class="orbit o2"></div>
+            <div class="sheet back"></div>
+            <div class="sheet ticket">
+              <div class="ticketbrand">é.</div>
+              <strong>JUSTIFICATIF</strong>
+              <div class="dashes"></div>
+              <div class="line"></div>
+              <div class="line short"></div>
+              <div class="ticketrow"><b>TVA</b><i></i></div>
+              <div class="ticketrow"><b>TTC</b><i></i></div>
+              <div class="barcode"></div>
+            </div>
+            <div class="scanline"></div>
+            <div class="scanframe"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </section>
+        <div class="metrics">
+          @for (
+            k of [
+              ["wallet", "Dépenses TTC", euros(total)],
+              ["layers", "TVA facturée", euros(vat)],
+              ["receipt", "Notes de frais", filtered().length.toString()],
+            ];
+            track k[0]
+          ) {
+            <article>
+              <div>
+                <span class="metricicon"><ico [name]="k[0]" /></span
+                ><span>{{ k[1] }}</span>
+              </div>
+              <strong>{{ k[2] }}</strong>
+            </article>
+          }
+        </div>
+      }
+      @if (view === "expenses" || view === "exports") {
+        <div class="filters">
+          <label
+            >Catégorie<select [(ngModel)]="cat">
+              <option value="">Toutes les catégories</option>
+              @for (c of cats; track c) {
+                <option>{{ c }}</option>
+              }
+            </select></label
+          >
+          @if (view === "expenses") {
+            <label
+              >Rechercher<input
+                [(ngModel)]="search"
+                placeholder="Fournisseur ou objet" /></label
+            ><button class="primary" (click)="entry()">
+              <ico name="plus" /> Ajouter une dépense
+            </button>
+          }
+        </div>
+      }
+      @if (view === "overview" || view === "expenses") {
+        <section class="panel">
+          <div class="panelhead">
+            <h3>
+              {{
+                view === "overview" ? "Dépenses récentes" : "Liste des dépenses"
+              }}
+            </h3>
+            @if (view === "overview") {
+              <button class="textbtn" (click)="nav('expenses')">
+                Tout voir <ico name="arr" />
+              </button>
+            }
+          </div>
+          @if (loading) {
+            <p class="empty">Chargement…</p>
+          } @else if (!filtered().length) {
+            <div class="empty">
+              <span class="emptyicon"><ico name="receipt" /></span
+              ><strong>{{
+                rows().length
+                  ? "Aucune dépense pour ces filtres"
+                  : "Aucune dépense enregistrée"
+              }}</strong
+              ><span>{{
+                rows().length
+                  ? "Modifiez la période ou la catégorie."
+                  : "Vos notes apparaîtront ici après le premier scan."
+              }}</span>
+            </div>
+          } @else {
+            @for (
+              r of view === "overview" ? filtered().slice(0, 5) : filtered();
+              track r.id
+            ) {
+              <button class="row" (click)="entry(r)">
+                <span class="metricicon"
+                  ><ico [name]="icons[cats.indexOf(r.category)]" /></span
+                ><span
+                  ><b>{{ r.merchant }}</b
+                  ><small
+                    >{{ dateLabel(r.day) }} · {{ r.category }}</small
+                  ></span
+                ><strong>{{ euros(r.gross) }}</strong>
+              </button>
+            }
+          }
+        </section>
+      }
+      @if (view === "overview" && counts.length) {
+        <section class="panel">
+          <div class="panelhead"><h3>Par catégorie</h3></div>
+          @for (c of counts; track c.name) {
+            <button class="row" (click)="nav('expenses'); cat.set(c.name)">
+              <ico [name]="c.icon" /><span>{{ c.name }}</span
+              ><strong>{{ euros(c.sum) }}</strong>
+            </button>
+          }
+        </section>
+      }
+      @if (view === "exports") {
+        <section class="panel pad">
+          <span class="emptyicon"><ico name="file" /></span>
+          <h3>Relevé de dépenses</h3>
+          <p>
+            Un tableau détaillé et toutes les pages de vos justificatifs dans un
+            seul PDF.
+          </p>
+          <dl>
+            <div>
+              <dt>Notes sélectionnées</dt>
+              <dd>{{ filtered().length }}</dd>
+            </div>
+            <div>
+              <dt>Total hors taxes</dt>
+              <dd>{{ euros(total - vat) }}</dd>
+            </div>
+            <div>
+              <dt>TVA facturée</dt>
+              <dd>{{ euros(vat) }}</dd>
+            </div>
+            <div>
+              <dt>Total TTC</dt>
+              <dd>{{ euros(total) }}</dd>
+            </div>
+          </dl>
+          <button
+            class="primary"
+            [disabled]="!filtered().length || exporting"
+            (click)="pdf()"
+          >
+            <ico name="download" />{{
+              exporting ? "Génération…" : "Télécharger le PDF"
+            }}
+          </button>
+        </section>
+      }
+      @if (view === "account") {
+        <section class="panel pad">
+          <h3>{{ user ? "Profil" : "Votre espace personnel" }}</h3>
+          @if (!user) {
+            <p>
+              Connectez-vous pour enregistrer vos notes de frais et les
+              retrouver sur vos appareils.
+            </p>
+            <div class="actions">
+              <button class="primary" (click)="auth('register')">
+                Créer un compte</button
+              ><button (click)="auth()">Se connecter</button>
+            </div>
+          } @else {
+            <p>Identifiant · {{ user.login }}</p>
+            <label
+              >Nom du compte<input [(ngModel)]="name" maxlength="80"
+            /></label>
+            <div class="actions">
+              <button (click)="account('rename')" [disabled]="busy">
+                Enregistrer le nom</button
+              ><button (click)="account('logout')" [disabled]="busy">
+                Se déconnecter
+              </button>
+            </div>
+          }
+        </section>
+        @if (user) {
+          <section class="panel pad">
+            <h3>
+              {{ user.premium ? "Formule sans publicité" : "Formule gratuite" }}
+            </h3>
+            <p>
+              Scan et exports inclus. L’abonnement à 5,00 € par an supprime les
+              annonces et se renouvelle chaque année.
+            </p>
+            @if (user.premium) {
+              <button (click)="account('portal')" [disabled]="busy">
+                Gérer l’abonnement
+              </button>
+            } @else {
+              <button
+                class="primary"
+                (click)="account('checkout')"
+                [disabled]="!payments || busy"
+              >
+                {{
+                  payments
+                    ? "Passer à la formule sans publicité"
+                    : "Paiement en attente d’activation"
+                }}
+              </button>
+            }
+          </section>
+          <section class="panel pad">
+            <button class="danger" (click)="pendingDelete = !pendingDelete">
+              Supprimer mon compte
+            </button>
+            @if (pendingDelete) {
+              <p>
+                Cette action efface définitivement vos dépenses et
+                justificatifs. Un abonnement actif sera arrêté à sa prochaine
+                échéance.
+              </p>
+              <label
+                >Mot de passe<input type="password" [(ngModel)]="pass" /></label
+              ><button
+                class="danger"
+                [disabled]="busy"
+                (click)="account('delete')"
+              >
+                Confirmer la suppression
+              </button>
+            }
+          </section>
+        }
+      }
+      @if (sponsor && !user?.premium) {
+        <a
+          class="sponsor"
+          [href]="sponsor.url"
+          rel="sponsored noopener noreferrer"
+          target="_blank"
+          >Publicité · {{ sponsor.name }} ↗</a
+        >
+      }
+    </main>
+  </div>
+</div>
+@if (modal) {
+  <div class="overlay">
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+      class="modal"
+    >
+      <div class="panelhead">
+        <h3 id="modalTitle">
+          {{
+            modal === "auth"
+              ? authMode === "login"
+                ? "Se connecter"
+                : "Créer un compte"
+              : "Note de frais"
+          }}
+        </h3>
+        <button class="square" (click)="close()" aria-label="Fermer">
+          <ico name="close" />
+        </button>
+      </div>
+      @if (modal === "entry") {
+        <form ngNativeValidate (ngSubmit)="save()">
+          <div class="actions">
+            <label class="filebtn"
+              ><ico name="camera" /> Photographier<input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                [disabled]="scanBusy || busy"
+                (change)="files($event)" /></label
+            ><label class="filebtn"
+              ><ico name="upload" /> Importer<input
+                type="file"
+                accept="image/*"
+                multiple
+                [disabled]="scanBusy || busy"
+                (change)="files($event)"
+            /></label>
+          </div>
+          <div class="thumbs">
+            @for (img of images; track $index) {
+              <div>
+                <button type="button" (click)="large = img">
+                  <img
+                    [src]="img"
+                    [alt]="'Justificatif ' + ($index + 1)"
+                  /></button
+                ><button
+                  type="button"
+                  [disabled]="scanBusy || busy"
+                  (click)="images.splice($index, 1)"
+                  aria-label="Retirer la page"
+                >
+                  ×
+                </button>
+              </div>
+            }
+          </div>
+          <p role="status">
+            {{
+              scanText ||
+                "Ajoutez le ticket pour lancer la lecture automatique."
+            }}
+          </p>
+          <label>Fournisseur<input [formField]="fields.merchant" /></label>
+          <div class="pair">
+            <label>Date<input type="date" [formField]="fields.day" /></label
+            ><label
+              >Catégorie<select [formField]="fields.category">
+                <option value="">À préciser</option>
+                @for (c of cats; track c) {
+                  <option>{{ c }}</option>
+                }
+              </select></label
+            >
+          </div>
+          <div class="pair">
+            <label
+              >Montant TTC (€)<input
+                [formField]="fields.gross"
+                inputmode="decimal"
+                placeholder="0,00" /></label
+            ><label
+              >TVA facturée (€)<input
+                [formField]="fields.vat"
+                inputmode="decimal"
+                placeholder="0,00"
+            /></label>
+          </div>
+          <label
+            >Objet professionnel<input
+              [formField]="fields.memo"
+              placeholder="Facultatif"
+          /></label>
+          <p>
+            Pour plusieurs taux, saisissez la TVA totale figurant sur le ticket.
+          </p>
+          @if (err) {
+            <p class="error" role="alert">{{ err }}</p>
+          }
+          <button class="primary full" [disabled]="scanBusy || busy">
+            {{ busy ? "Enregistrement…" : "Enregistrer la dépense" }}
+          </button>
+        </form>
+      } @else {
+        <form ngNativeValidate (ngSubmit)="submitAuth()">
+          @if (authMode === "register") {
+            <label
+              >Nom du compte<input
+                name="name"
+                [(ngModel)]="name"
+                required
+                maxlength="80"
+                autocomplete="organization"
+            /></label>
+          }
+          <label
+            >Identifiant<input
+              name="login"
+              [(ngModel)]="login"
+              required
+              minlength="3"
+              maxlength="48"
+              autocomplete="username"
+              autocapitalize="none"
+              placeholder="ex. epicraft" /></label
+          ><label
+            >Mot de passe<input
+              name="pass"
+              type="password"
+              [(ngModel)]="pass"
+              required
+              minlength="10"
+              maxlength="128"
+              [autocomplete]="
+                authMode === 'login' ? 'current-password' : 'new-password'
+              "
+          /></label>
+          @if (err) {
+            <p class="error" role="alert">{{ err }}</p>
+          }
+          <button class="primary full" [disabled]="busy">
+            {{
+              authMode === "login" ? "Se connecter" : "Créer mon compte"
+            }}</button
+          ><button
+            class="textbtn full"
+            type="button"
+            (click)="
+              authMode = authMode === 'login' ? 'register' : 'login'; err = ''
+            "
+          >
+            {{
+              authMode === "login" ? "Créer un compte" : "J’ai déjà un compte"
+            }}
+          </button>
+        </form>
+      }
+    </section>
+  </div>
+}
+@if (large) {
+  <div class="overlay zoom" (click)="large = ''">
+    <button aria-label="Fermer l’image"><ico name="close" /></button
+    ><img [src]="large" alt="Justificatif agrandi" />
+  </div>
+}

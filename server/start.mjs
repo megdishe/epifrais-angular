@@ -1,0 +1,81 @@
+import http from "node:http";
+import { openDB } from "./sqlite.mjs";
+import { mkdirSync, readFileSync, existsSync } from "node:fs";
+import { resolve, extname, sep } from "node:path";
+import { api } from "./api.mjs";
+const store = resolve(process.env.DATA_DIR || "data");
+mkdirSync(store, { recursive: true });
+const DB = openDB(resolve(store, "epifrais.sqlite"));
+const root = resolve("dist/app/browser"),
+  types = {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".png": "image/png",
+    ".gz": "application/octet-stream",
+    ".webmanifest": "application/manifest+json",
+    ".wasm": "application/wasm",
+    ".txt": "text/plain",
+  };
+const index = process.argv.indexOf("--port");
+const port = Number(process.env.PORT || (index >= 0 ? process.argv[index + 1] : 3000));
+http
+  .createServer(async (req, res) => {
+    try {
+      const origin = process.env.PUBLIC_ORIGIN || "http://" + req.headers.host,
+        url = new URL(req.url, origin);
+      if (url.pathname.startsWith("/api/")) {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 13e6) {
+            res.writeHead(413);
+            res.end();
+            return;
+          }
+          chunks.push(chunk);
+        }
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(req.headers))
+          if (v) headers.set(k, Array.isArray(v) ? v.join(",") : v);
+        headers.set("cf-connecting-ip", req.socket.remoteAddress || "local");
+        const r = await api(
+          new Request(url, {
+            method: req.method,
+            headers,
+            body: ["GET", "HEAD"].includes(req.method)
+              ? undefined
+              : Buffer.concat(chunks),
+          }),
+          { ...process.env, DB },
+        );
+        res.writeHead(r.status, Object.fromEntries(r.headers));
+        res.end(Buffer.from(await r.arrayBuffer()));
+        return;
+      }
+      const file = resolve(
+        root,
+        "." +
+          decodeURIComponent(
+            url.pathname === "/" ? "/index.html" : url.pathname,
+          ),
+      );
+      if (!file.startsWith(root + sep) || !existsSync(file)) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        "Content-Type": types[extname(file)] || "application/octet-stream",
+        "X-Content-Type-Options": "nosniff",
+      });
+      res.end(readFileSync(file));
+    } catch {
+      res.writeHead(500);
+      res.end("Service indisponible");
+    }
+  })
+  .listen(port, "0.0.0.0", () =>
+    console.log("ÉpiFrais prêt sur le port " + port),
+  );

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.angular/
+data/
+.env
+*.tgz
+public/ocr/

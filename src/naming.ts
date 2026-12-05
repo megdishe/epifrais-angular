@@ -77,4 +77,4 @@ export function uniqueNames(list: Named[], style: AmountStyle = "letters"): stri
 }
 
 /** Libellé de période : « 2026 » (année) ou « 2026-03 » (mois) ; sinon « Tout ». */
-export const periodSlug = (p: string) => (/^\d{4}(-\d{2})?$/.test(p) ? p : "Tout");
+export const periodSlug = (p: string) => (/^\d{4}(-\d{2})?$/.test(p) ? p : p === "selection" ? "Selection" : "Tout");

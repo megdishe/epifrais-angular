@@ -42,6 +42,7 @@ import { t, lang, setLang } from "./i18n";
 import type { AmountStyle } from "./naming";
 import { readLines } from "./ocr";
 import { canScan, scanPages } from "./scanner";
+import { pdfToJpegs } from "./pdfimport";
 const today = iso(new Date()),
   empty = () => ({
     id: "",
@@ -282,11 +283,41 @@ class App {
     this.imagesChanged = true;
   }
   canScan = canScan();
+  selected = signal<ReadonlySet<string>>(new Set());
+  toggle(id: string) {
+    this.selected.update((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
+  }
+  clearSelection() { this.selected.set(new Set()); }
+  /** ZIP de PDF (un par dépense) pour les dépenses cochées. */
+  exportSelection() {
+    const ids = this.selected();
+    const list = this.filtered().filter((r) => ids.has(r.id));
+    if (!list.length || this.exporting) return;
+    return this.task(async () => {
+      const res = await exportPdfZip(this.vault, this.fs, list, "selection", this.pdfOf, new Date(), this.nameStyle());
+      await shareFile(this.fs, res.path, t("Notes de frais {p}", { p: "" }).trim());
+      this.clearSelection();
+      return t("{n} PDF créés dans un ZIP ({mb} Mo).", { n: res.notes, mb: megabytes(res.bytes) });
+    });
+  }
   async files(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const files = Array.from(input.files || []);
     input.value = "";
-    await this.ingest(files);
+    if (this.scanBusy) return;
+    const blobs: Blob[] = [];
+    try {
+      for (const f of files) {
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test((f as File).name ?? "");
+        if (isPdf) blobs.push(...(await pdfToJpegs(f, Math.max(1, 8 - this.images.length - blobs.length))));
+        else blobs.push(f);
+      }
+    } catch {
+      this.err = t("PDF illisible ou protégé.");
+      this.cd.markForCheck();
+      return;
+    }
+    await this.ingest(blobs);
   }
   async scan() {
     if (this.scanBusy) return;
@@ -492,18 +523,24 @@ class App {
   /** PDF de la note ouverte dans la fenêtre de saisie. */
   async pdfOne() {
     if (!this.editing || this.busy) return;
-    this.busy = true;
+    const n = (await this.vault.all()).find((x) => x.id === this.form.id);
+    if (!n) { this.err = t("Enregistrez d’abord la dépense."); return; }
+    await this.exportRow(n);
+  }
+  /** Bouton « exporter » d'une dépense : crée son PDF (le justificatif seul) et ouvre la feuille de partage iOS. */
+  async exportRow(n: Expense) {
+    if (this.busy || this.exporting) return;
+    this.exporting = true;
     this.err = "";
     try {
-      const n = (await this.vault.all()).find((x) => x.id === this.form.id);
-      if (!n) throw new Error(t("Enregistrez d’abord la dépense."));
       const file = pdfName(n, this.nameStyle());
-      await this.fs.write("Exports/" + file, await this.pdfOf(n, await this.vault.pictures(n.id)));
+      const note = (await this.vault.all()).find((x) => x.id === n.id) ?? (n as Note);
+      await this.fs.write("Exports/" + file, await this.pdfOf(note, await this.vault.pictures(n.id)));
       await shareFile(this.fs, "Exports/" + file, file);
     } catch (e) {
       this.err = this.failure(e);
     } finally {
-      this.busy = false;
+      this.exporting = false;
       this.cd.markForCheck();
     }
   }

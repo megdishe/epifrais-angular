@@ -145,6 +145,12 @@
               </button>
             }
           </div>
+          @if (selected().size) {
+            <div class="actions selbar">
+              <button class="primary" [disabled]="exporting || storageBusy" (click)="exportSelection()">{{ t("Exporter {n} sélection(s) (ZIP)", { n: selected().size }) }}</button>
+              <button (click)="clearSelection()">{{ t("Tout désélectionner") }}</button>
+            </div>
+          }
           @if (loading) {
             <p class="empty">{{ t('Chargement…') }}</p>
           } @else if (!filtered().length) {
@@ -166,6 +172,8 @@
               r of view === "overview" ? filtered().slice(0, 5) : filtered();
               track r.id
             ) {
+              <div class="rowwrap">
+<input type="checkbox" class="pick" [checked]="selected().has(r.id)" (change)="toggle(r.id)" [attr.aria-label]="t('Sélectionner')" />
               <button class="row" (click)="entry(r)">
                 <span class="metricicon"
                   ><ico [name]="icons[cats.indexOf(r.category)]" /></span
@@ -176,6 +184,8 @@
                   ></span
                 ><strong>{{ euros(r.gross) }}</strong>
               </button>
+              <button class="exportbtn" [disabled]="exporting || busy" (click)="exportRow(r)" [attr.aria-label]="t('Exporter cette dépense en PDF')" [attr.title]="t('Exporter cette dépense en PDF')"><ico name="download" /></button>
+              </div>
             }
           }
         </section>
@@ -276,11 +286,14 @@
               <button class="textbtn" (click)="openArchive = ''">{{ t('Fermer') }}</button>
             </div>
             @for (r of archiveRows; track r.id) {
+              <div class="rowwrap">
               <button class="row" (click)="entry(r)">
                 <span class="metricicon"><ico [name]="icons[cats.indexOf(r.category)]" /></span
                 ><span><b>{{ r.merchant }}</b><small>{{ dateLabel(r.day) }} · {{ t(r.category) }}</small></span
                 ><strong>{{ euros(r.gross) }}</strong>
               </button>
+              <button class="exportbtn" [disabled]="exporting || busy" (click)="exportRow(r)" [attr.aria-label]="t('Exporter cette dépense en PDF')" [attr.title]="t('Exporter cette dépense en PDF')"><ico name="download" /></button>
+              </div>
             }
           </section>
         }
@@ -382,7 +395,7 @@
             <label class="filebtn"
               ><ico name="upload" /> {{ t('Importer') }}<input
                 type="file"
-                accept="image/*"
+                accept="image/*,application/pdf,.pdf"
                 multiple
                 [disabled]="scanBusy || busy"
                 (change)="files($event)"

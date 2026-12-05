@@ -193,48 +193,25 @@ export function csv(list: Expense[]): string {
 
 /** PDF d'UNE note de frais : le détail de la dépense, puis une page par photo de justificatif. */
 /**
- * PDF d'une note : uniquement le justificatif (une page par photo), avec en-tête et pied de page
- * de métadonnées. Aucun tableau, aucune page supplémentaire.
+ * PDF d'une note : uniquement le justificatif, une page par photo, rien d'autre.
+ * Les champs de la note sont dans le nom du fichier et dans les propriétés du document.
  */
 export async function expensePdf(e: Expense, photos: string[], appName = "Outlay"): Promise<Uint8Array> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ compress: true, format: "a4" });
-  const txt = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
-  const W = 210, H = 297, M = 12, HEAD = 20, FOOT = 14;
+  const flat = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
   doc.setProperties({
-    title: `${e.merchant || "Justificatif"} · ${dateLabel(e.day)} · ${euros(e.gross)}`.replace(/[\u202f\u00a0]/g, " "),
-    subject: `${t(e.category)} · ${t("TTC")} ${euros(e.gross)} · ${t("TVA")} ${euros(e.vat)}`.replace(/[\u202f\u00a0]/g, " "),
+    title: flat(`${e.merchant || "Justificatif"} · ${dateLabel(e.day)} · ${euros(e.gross)}`),
+    subject: flat(`${t(e.category)} · ${t("TTC")} ${euros(e.gross)} · ${t("TVA")} ${euros(e.vat)}`),
     creator: appName,
     keywords: [e.category, e.day].join(", "),
   });
-  const left = [e.merchant || "—", `${dateLabel(e.day)} · ${t(e.category)}`];
-  const right = [t("HT") + " " + euros(e.gross - e.vat), "TVA " + euros(e.vat) + "  ·  TTC " + euros(e.gross)];
-  const n = Math.max(1, photos.length);
-  for (let i = 0; i < n; i++) {
+  const W = 210, H = 297, M = 6;
+  photos.forEach((img, i) => {
     if (i) doc.addPage();
-    // en-tête
-    doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(27, 52, 44);
-    doc.text(txt(doc.splitTextToSize(txt(left[0]), 110)[0] as string), M, 12);
-    doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(83, 101, 88);
-    doc.text(txt(left[1]), M, 17);
-    doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(27, 52, 44);
-    doc.text(txt(euros(e.gross)), W - M, 12, { align: "right" });
-    doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(83, 101, 88);
-    doc.text(txt(right[0] + "  ·  " + t("TVA") + " " + euros(e.vat)), W - M, 17, { align: "right" });
-    doc.setDrawColor(203, 210, 196).setLineWidth(0.3).line(M, HEAD, W - M, HEAD);
-    // justificatif
-    const img = photos[i];
-    if (img) {
-      const d = doc.getImageProperties(img);
-      const boxW = W - 2 * M, boxH = H - HEAD - FOOT - 8;
-      const k = Math.min(boxW / d.width, boxH / d.height);
-      doc.addImage(img, "JPEG", (W - d.width * k) / 2, HEAD + 4, d.width * k, d.height * k);
-    }
-    // pied de page
-    doc.setDrawColor(203, 210, 196).line(M, H - FOOT, W - M, H - FOOT);
-    doc.setFontSize(8).setTextColor(83, 101, 88);
-    doc.text(txt(e.memo ? doc.splitTextToSize(txt(e.memo), 140)[0] as string : appName), M, H - 7);
-    doc.text(`${i + 1} / ${n}`, W - M, H - 7, { align: "right" });
-  }
+    const d = doc.getImageProperties(img);
+    const k = Math.min((W - 2 * M) / d.width, (H - 2 * M) / d.height);
+    doc.addImage(img, "JPEG", (W - d.width * k) / 2, (H - d.height * k) / 2, d.width * k, d.height * k);
+  });
   return new Uint8Array(doc.output("arraybuffer"));
 }

@@ -161,7 +161,7 @@ z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None
 for i in sorted(z.namelist()):
     d=z.read(i);assert d[:5]==b"%PDF-",i
     print(i,len(d))`, path]).toString();
-  assert.match(out, /2025-03-12_Restauration_treize-euros\.pdf/);
+  assert.match(out, /2025-03-12_Restauration_treize-euros-1\.pdf/);
   assert.match(out, /2025-03-12_Restauration_treize-euros-2\.pdf/);
   assert.match(out, /2025-04-01_Hebergement_quatre-vingts-euros\.pdf/);
   assert.equal(out.trim().split("\n").length, 3);

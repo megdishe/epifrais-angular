@@ -469,7 +469,7 @@ class App {
   private periodName() {
     return this.periodLabel(this.month()) + " · " + (this.cat() || "Toutes catégories");
   }
-  private pdfOf = async (n: Note, pics: Uint8Array[]) => expensePdf(n, pics.map(toUrl), "Mon carnet");
+  private pdfOf = async (n: Note, pics: Uint8Array[]) => expensePdf(n, pics.map(toUrl));
   /** ZIP de PDF : un PDF par note de la période affichée (mois ou année), nommé date_catégorie_montant-en-lettres. */
   pdfZip() {
     if (!this.filtered().length || this.exporting) return;

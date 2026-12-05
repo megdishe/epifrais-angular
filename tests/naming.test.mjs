@@ -33,10 +33,10 @@ test("nom de PDF : date, catégorie, montant en lettres, caractères sûrs", () 
   assert.match(pdfName({ day: "2026-01-02", category: "../x/é", gross: 5 }), /^[A-Za-z0-9._-]+$/);
 });
 
-test("doublons : suffixe -2, -3", () => {
+test("doublons : suffixes -1, -2, -3 pour tout le groupe", () => {
   const n = { day: "2026-03-12", category: "Transport", gross: 500 };
   assert.deepEqual(uniqueNames([n, n, { ...n, gross: 600 }, n]), [
-    "2026-03-12_Transport_cinq-euros.pdf", "2026-03-12_Transport_cinq-euros-2.pdf", "2026-03-12_Transport_six-euros.pdf", "2026-03-12_Transport_cinq-euros-3.pdf",
+    "2026-03-12_Transport_cinq-euros-1.pdf", "2026-03-12_Transport_cinq-euros-2.pdf", "2026-03-12_Transport_six-euros.pdf", "2026-03-12_Transport_cinq-euros-3.pdf",
   ]);
 });
 
@@ -44,4 +44,12 @@ test("période", () => {
   assert.equal(periodSlug("2026"), "2026");
   assert.equal(periodSlug("2026-03"), "2026-03");
   assert.equal(periodSlug(""), "Tout");
+});
+
+test("style chiffres et arrondi à l'euro", () => {
+  assert.equal(pdfName({ day: "2026-03-12", category: "Restauration", gross: 11315 }, "digits"), "2026-03-12_Restauration_113EUR.pdf");
+  assert.equal(pdfName({ day: "2026-03-12", category: "Restauration", gross: 50 }, "digits"), "2026-03-12_Restauration_1EUR.pdf");
+  assert.equal(pdfName({ day: "2026-03-12", category: "Restauration", gross: 11315 }), "2026-03-12_Restauration_cent-treize-euros.pdf");
+  const n = { day: "2026-03-12", category: "Transport", gross: 11315 };
+  assert.deepEqual(uniqueNames([n, { ...n, gross: 11340 }], "digits"), ["2026-03-12_Transport_113EUR-1.pdf", "2026-03-12_Transport_113EUR-2.pdf"]);
 });

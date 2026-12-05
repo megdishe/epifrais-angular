@@ -50,20 +50,29 @@ const slug = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/['’]/g, "-").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 export interface Named { day: string; category: string; gross: number }
+/** « letters » : douze-euros (défaut) ; « digits » : 12EUR. */
+export type AmountStyle = "letters" | "digits";
 
-/** Ex. « 2026-03-12_Restauration_douze-euros.pdf ». */
-export function pdfName(n: Named): string {
-  return `${n.day}_${slug(n.category) || "Autres"}_${slug(euroWords(n.gross))}.pdf`;
+/** Montant arrondi à l'euro (demi vers le haut) : 113,15 € → 113 ; 0,50 € → 1. */
+export const roundEuros = (cents: number) => Math.round(cents / 100);
+
+/** Ex. « 2026-03-12_Restauration_treize-euros.pdf » ou « 2026-03-12_Restauration_13EUR.pdf ». */
+export function pdfName(n: Named, style: AmountStyle = "letters"): string {
+  const amount = style === "digits" ? `${roundEuros(n.gross)}EUR` : slug(euroWords(n.gross));
+  return `${n.day}_${slug(n.category) || "Autres"}_${amount}.pdf`;
 }
 
-/** Noms uniques dans un même dossier : un doublon reçoit -2, -3… avant l'extension. */
-export function uniqueNames(list: Named[]): string[] {
+/** Noms uniques dans un même dossier : quand plusieurs notes partagent le même nom, chacune reçoit -1, -2, -3… */
+export function uniqueNames(list: Named[], style: AmountStyle = "letters"): string[] {
+  const bases = list.map((n) => pdfName(n, style));
+  const total = new Map<string, number>();
+  for (const b of bases) total.set(b, (total.get(b) ?? 0) + 1);
   const seen = new Map<string, number>();
-  return list.map((n) => {
-    const base = pdfName(n);
-    const k = (seen.get(base) ?? 0) + 1;
-    seen.set(base, k);
-    return k === 1 ? base : base.replace(/\.pdf$/, `-${k}.pdf`);
+  return bases.map((b) => {
+    if (total.get(b) === 1) return b;
+    const k = (seen.get(b) ?? 0) + 1;
+    seen.set(b, k);
+    return b.replace(/\.pdf$/, `-${k}.pdf`);
   });
 }
 

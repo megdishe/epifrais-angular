@@ -35,6 +35,8 @@ export const euros = (n: number) =>
   new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
     n / 100,
   );
+export const megabytes = (n: number) =>
+  (n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: n < 1e7 ? 1 : 0 });
 export const iso = (d: Date) =>
   [
     d.getFullYear(),
@@ -139,7 +141,12 @@ export function extract(raw: string) {
     vat: money(tax || ""),
   };
 }
-export async function report(list: Expense[], title: string, name: string) {
+export async function report(
+  list: Expense[],
+  title: string,
+  name: string,
+  photosOf: (id: string) => Promise<string[]>,
+) {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ compress: true });
   const txt = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
@@ -201,7 +208,7 @@ export async function report(list: Expense[], title: string, name: string) {
   text(amount(v), 171, y, true);
   text(amount(g), 197, y, true);
   for (const [i, r] of list.entries()) {
-    const photos = await call<string[]>("expenses/" + r.id);
+    const photos = await photosOf(r.id);
     for (const [j, img] of photos.entries()) {
       doc.addPage();
       head("Justificatif " + (i + 1) + " · " + (j + 1) + "/" + photos.length);

@@ -50,6 +50,37 @@
       @if (message) {
         <p class="notice" role="status">{{ message }}</p>
       }
+      @if (view === "overview" && (legacy || deviceError || (ios && !installed) || (device && device.persisted === false && device.notes))) {
+        <section class="panel pad devicealert" role="region" aria-label="Stockage sur l’appareil">
+          @if (deviceError) {
+            <p class="error" role="alert">{{ deviceError }}</p>
+          }
+          @if (legacy) {
+            <p>
+              {{ legacy }} dépense(s) enregistrée(s) avant ce changement sont encore
+              sur notre serveur. Rapatriez-les sur cet appareil : elles seront
+              ensuite effacées du serveur.
+            </p>
+            <button class="primary" [disabled]="storageBusy" (click)="importLegacy()">
+              Rapatrier sur cet appareil
+            </button>
+          }
+          @if (ios && !installed) {
+            <p>
+              Sur iPhone, ajoutez ÉpiFrais à l’écran d’accueil (Partager, puis
+              « Sur l’écran d’accueil »). Dans Safari, iOS peut effacer les
+              données d’un site après sept jours sans visite.
+            </p>
+          }
+          @if (device && device.persisted === false && device.notes) {
+            <p>
+              Le stockage n’est pas encore protégé contre le nettoyage automatique.
+            </p>
+            <button [disabled]="storageBusy" (click)="allowStorage()">Protéger le stockage</button>
+          }
+          <button class="textbtn" (click)="nav('account')">Stockage et sauvegarde <ico name="arr" /></button>
+        </section>
+      }
       @if (view === "overview") {
         <section class="hero">
           <div class="herotext">
@@ -220,8 +251,9 @@
           <h3>{{ user ? "Profil" : "Votre espace personnel" }}</h3>
           @if (!user) {
             <p>
-              Connectez-vous pour enregistrer vos notes de frais et les
-              retrouver sur vos appareils.
+              Aucun compte n’est nécessaire pour scanner et enregistrer vos
+              notes : elles restent sur cet appareil. Le compte sert à passer à
+              la formule sans publicité.
             </p>
             <div class="actions">
               <button class="primary" (click)="auth('register')">
@@ -240,6 +272,63 @@
                 Se déconnecter
               </button>
             </div>
+          }
+        </section>
+        <section class="panel pad" aria-labelledby="deviceTitle">
+          <h3 id="deviceTitle">Stockage sur cet appareil</h3>
+          <p>
+            Vos dépenses et vos photos de justificatifs sont enregistrées dans
+            l’espace privé d’ÉpiFrais sur cet appareil. Elles ne sont pas envoyées
+            à nos serveurs : nous ne pouvons ni les lire, ni les récupérer.
+          </p>
+          @if (deviceError) {
+            <p class="error" role="alert">{{ deviceError }}</p>
+          } @else if (device) {
+            <p>
+              {{ device.notes }} dépense(s) · {{ megabytes(device.bytes) }} Mo de justificatifs
+              @if (device.quota) { · espace autorisé par le navigateur : {{ megabytes(device.quota) }} Mo }
+            </p>
+            <p>
+              Protection contre le nettoyage automatique :
+              <b>{{ device.persisted === null ? "non disponible sur ce navigateur" : device.persisted ? "active" : "non accordée" }}</b>
+            </p>
+          }
+          @if (ios && !installed) {
+            <p>
+              Ajoutez ÉpiFrais à l’écran d’accueil de l’iPhone : dans Safari, iOS
+              peut effacer les données d’un site après sept jours sans visite.
+            </p>
+          }
+          <div class="actions">
+            @if (device && device.persisted !== true && device.persisted !== null) {
+              <button class="primary" [disabled]="storageBusy" (click)="allowStorage()">
+                Autoriser le stockage protégé
+              </button>
+            }
+            <button [disabled]="storageBusy || !device?.notes" (click)="saveBackup()">
+              Sauvegarder dans Fichiers
+            </button>
+            <label class="filebtn">
+              Restaurer une sauvegarde
+              <input type="file" accept="application/json,.json" [disabled]="storageBusy" (change)="restoreBackup($event)" />
+            </label>
+          </div>
+          <p>
+            Si vous perdez ou réinitialisez cet appareil, vos dépenses sont
+            perdues : gardez une sauvegarde à jour. Les données ne sont pas
+            chiffrées par ÉpiFrais ; elles sont protégées par le verrouillage de
+            l’appareil.
+          </p>
+          @if (legacy) {
+            <p>{{ legacy }} dépense(s) sont encore sur notre serveur.</p>
+            <button [disabled]="storageBusy" (click)="importLegacy()">Rapatrier sur cet appareil</button>
+          }
+          <button class="danger" [disabled]="storageBusy || !device?.notes" (click)="confirmWipe = !confirmWipe">
+            Effacer les dépenses de cet appareil
+          </button>
+          @if (confirmWipe) {
+            <p role="alert">Cette action est définitive. Faites d’abord une sauvegarde.</p>
+            <button class="danger" [disabled]="storageBusy" (click)="wipeDevice()">Confirmer l’effacement</button>
           }
         </section>
         @if (user) {
@@ -275,9 +364,11 @@
             </button>
             @if (pendingDelete) {
               <p>
-                Cette action efface définitivement vos dépenses et
-                justificatifs. Un abonnement actif sera arrêté à sa prochaine
-                échéance.
+                Cette action efface définitivement votre compte (identifiant,
+                connexion, références d’abonnement) et les éventuelles dépenses
+                encore gardées sur notre serveur. Les dépenses enregistrées sur
+                cet appareil ne sont pas concernées. Un abonnement actif sera
+                arrêté à sa prochaine échéance.
               </p>
               @if (user.provider) {
                 <p>Pour confirmer, connectez-vous depuis moins de cinq minutes.</p>
@@ -296,7 +387,7 @@
           </section>
         }
       }
-      <a class="guide-link" href="/guide.html">Accueil ÉpiFrais</a> · <a class="guide-link" href="/confidentialite.html">Confidentialité</a>
+      <a class="guide-link" href="/guide.html">Accueil ÉpiFrais</a> · <a class="guide-link" href="/confidentialite.html">Confidentialité</a> · <a class="guide-link" href="/conditions.html">Conditions</a>
       @if (sponsor && !user?.premium) {
         <a
           class="sponsor"
@@ -414,6 +505,18 @@
           <button class="primary full" [disabled]="scanBusy || busy">
             {{ busy ? "Enregistrement…" : "Enregistrer la dépense" }}
           </button>
+          @if (editing) {
+            @if (confirmRemove) {
+              <p role="alert">Cette dépense et ses justificatifs seront effacés de cet appareil.</p>
+              <button type="button" class="danger full" [disabled]="busy" (click)="remove()">
+                Confirmer la suppression
+              </button>
+            } @else {
+              <button type="button" class="danger full" [disabled]="scanBusy || busy" (click)="confirmRemove = true">
+                Supprimer cette dépense
+              </button>
+            }
+          }
         </form>
       } @else {
         @for (provider of providers; track provider) {

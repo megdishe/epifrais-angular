@@ -519,9 +519,20 @@
           }
         </form>
       } @else {
-        @for (provider of providers; track provider) {
-          <a class="identity" [href]="'/api/auth/' + provider + '/start'">Continuer avec {{ provider === 'google' ? 'Google' : 'Apple' }}</a>
-        }
+        <div class="socials">
+          @for (provider of socials; track provider) {
+            @if (providers.includes(provider)) {
+              <a class="identity" [href]="'/api/auth/' + provider + '/start'">
+                {{ authMode === "register" ? "S’inscrire" : "Continuer" }} avec {{ provider === 'google' ? 'Google' : 'Apple' }}
+              </a>
+            } @else {
+              <button class="identity" type="button" disabled aria-disabled="true">
+                {{ provider === 'google' ? 'Google' : 'Apple' }} · bientôt disponible
+              </button>
+            }
+          }
+        </div>
+        <p class="or"><span>ou avec un identifiant</span></p>
         <a class="guide-link" href="/confidentialite.html">Utilisation de vos données</a>
         <form ngNativeValidate (ngSubmit)="submitAuth()">
           @if (authMode === "register") {

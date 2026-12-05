@@ -97,6 +97,7 @@ class App {
   confirmWipe = false;
   storageBusy = false;
   providers: string[] = [];
+  readonly socials = ["google", "apple"];
   payments = false;
   sponsor: { name: string; url: string } | null = null;
   readonly draft = signal(empty());

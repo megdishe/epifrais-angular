@@ -300,10 +300,15 @@
       }
       @if (view === "settings") {
         <section class="panel pad">
-          <h3>{{ t('Langue') }}</h3>
+          <h3>{{ t('Langue') }} · {{ t('Apparence') }}</h3>
           <div class="actions">
             <button [class.primary]="lang() === 'fr'" (click)="setLang('fr')">Français</button>
             <button [class.primary]="lang() === 'en'" (click)="setLang('en')">English</button>
+          </div>
+          <div class="actions">
+            <button [class.primary]="theme() === 'auto'" (click)="setTheme('auto')">{{ t('Auto') }}</button>
+            <button [class.primary]="theme() === 'light'" (click)="setTheme('light')">{{ t('Jour') }}</button>
+            <button [class.primary]="theme() === 'dark'" (click)="setTheme('dark')">{{ t('Nuit') }}</button>
           </div>
           <label>{{ t('Nom des PDF : montant') }}
             <select [ngModel]="nameStyle()" (ngModelChange)="setNameStyle($event)">

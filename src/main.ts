@@ -181,6 +181,7 @@ class App {
   }
 
   async ngOnInit() {
+    this.applyTheme();
     try {
       this.fs = await capacitorDriver();
       this.billing = this.native ? await nativeBilling() : noBilling;
@@ -283,6 +284,17 @@ class App {
     this.imagesChanged = true;
   }
   canScan = canScan();
+  theme = signal<"auto" | "light" | "dark">(((): "auto" | "light" | "dark" => { try { const v = localStorage.getItem("app.theme"); return v === "light" || v === "dark" ? v : "auto"; } catch { return "auto"; } })());
+  setTheme(v: "auto" | "light" | "dark") {
+    this.theme.set(v);
+    try { localStorage.setItem("app.theme", v); } catch { /* ignoré */ }
+    this.applyTheme();
+  }
+  private applyTheme() {
+    const r = document.documentElement;
+    if (this.theme() === "auto") r.removeAttribute("data-theme");
+    else r.setAttribute("data-theme", this.theme());
+  }
   selected = signal<ReadonlySet<string>>(new Set());
   toggle(id: string) {
     this.selected.update((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });

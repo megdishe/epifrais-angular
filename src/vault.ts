@@ -94,6 +94,7 @@ export class Vault {
       const keep = new Set(this.notes.map((n) => `${n.id}-${n.rev}`));
       for (const d of await this.fs.list(DIR + "/pics")) if (!keep.has(d)) await this.fs.remove(`${DIR}/pics/${d}`);
       await this.fs.remove(INDEX + ".tmp");
+      await this.fs.remove("Import"); // restauration interrompue
     } catch { /* nettoyage au mieux */ }
   }
   /** Écriture atomique : fichier temporaire puis renommage. */

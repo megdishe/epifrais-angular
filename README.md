@@ -52,3 +52,10 @@ L’entrée publique contient un guide et un emplacement responsive manuel. Les 
 4. Vérifier le formulaire de consentement et sa révocation, puis les rapports d’impressions dans AdSense. L’affichage dépend de la disponibilité de l’inventaire et du consentement. Une ouverture de page peut produire zéro impression rémunérée. Les revenus et les versements se consultent chez Google.
 
 Le guide public sert de page d’entrée. L’adresse **/?carnet=1** ouvre directement l’application. Les variables de publicité sont facultatives. En leur absence, le guide et l’application restent utilisables. La commande de déploiement conserve les variables du Worker. Aucune clé Stripe ni donnée client ne doit être publiée sur GitHub.
+
+
+## GitHub Actions
+
+Chaque push sur main teste, compile et déploie le Worker epifrais-dev et la base D1 epifrais-dev. Dans Settings → Secrets and variables → Actions, ajouter CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN. Limiter le jeton au compte Cloudflare concerné avec Workers Scripts:Edit et D1:Edit. Le workflow dev peut également être relancé depuis Actions après la configuration des secrets.
+
+Pour publier une version, ouvrir Actions → Nouvelle release → Run workflow, choisir main et saisir une version libre, par exemple 1.0.1. Après les tests et la compilation, GitHub publie le tag v1.0.1, les notes et le paquet du Worker. La mise en production sur epifrais reste une opération distincte.

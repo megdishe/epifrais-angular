@@ -11,6 +11,12 @@ function wrangler(args, capture = false) {
 }
 const base = JSON.parse(fs.readFileSync('wrangler.json','utf8'));
 const binding = base.d1_databases[0];
+const args = process.argv.slice(2);
+if (args.length) {
+  if (args.length !== 1 || args[0] !== '--dev') throw Error('Option attendue : --dev');
+  base.name += '-dev';
+  binding.database_name += '-dev';
+}
 function lookup() {
   const list = JSON.parse(wrangler(['d1','list','--json'],true));
   return list.find(db => db.name === binding.database_name)?.uuid;

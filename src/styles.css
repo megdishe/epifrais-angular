@@ -72,16 +72,7 @@ aside {
 .brand {
   margin: 0 12px 54px;
 }
-.logo {
-  background: #1b4639;
-  color: #dbedaa;
-  border-radius: 10px;
-  width: 37px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  font-size: 23px;
-}
+.logo { width: 37px; height: 37px; border-radius: 9px; }
 .sidefoot,
 .crumb,
 .user,

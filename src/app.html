@@ -1,7 +1,7 @@
 <div class="shell">
   <aside>
     <div class="brand">
-      <span class="logo"><ico name="receipt" /></span>ÉpiFrais
+      <img class="logo" src="/icon.png" alt="">ÉpiFrais
     </div>
     <nav aria-label="Navigation principale">
       @for (
@@ -24,7 +24,7 @@
     <header>
       <span class="crumb"
         ><ico name="folder" /> Mon espace <i>/</i> <b>{{ label }}</b></span
-      ><span class="mobilebrand"><ico name="receipt" /> ÉpiFrais</span
+      ><span class="mobilebrand"><img class="logo" src="/icon.png" alt=""> ÉpiFrais</span
       ><button class="user" (click)="user ? nav('account') : auth()">
         <span class="avatar"><ico name="user" /></span
         >{{ user?.name || "Se connecter" }}

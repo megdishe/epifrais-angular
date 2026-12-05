@@ -20,3 +20,5 @@ dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);bor
 dialog h2{margin:0 0 16px;font-size:30px}dialog li{margin:9px 0}dialog form{margin-top:16px}
 dialog::backdrop{background:#10241dd1}.notice{max-width:760px;padding:28px 0}.notice h1{font-size:44px}.notice h2{font-size:26px;margin-top:32px}
 @media(max-width:720px){header{height:64px}.intro{grid-template-columns:1fr;padding:30px 0;gap:22px}h1{font-size:64px}.copy p{margin:12px 0 16px}h1 br{display:none}.brand{font-size:25px}}
+
+.intro figure { width: min(100%, 410px); justify-self: center; }

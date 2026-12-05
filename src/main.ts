@@ -54,7 +54,7 @@ function loadOCR(): Promise<OCRClient> {
   if (ocrClient) return ocrClient;
   ocrClient = new Promise<OCRClient>((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "/ocr/client.js";
+    script.src = new URL("ocr/client.js", document.baseURI).href;
     script.onload = () => {
       const client = (window as Window & { Tesseract?: OCRClient }).Tesseract;
       if (client?.createWorker) resolve(client);
@@ -312,9 +312,9 @@ class App {
       this.scanText = "Lecture du justificatif…";
       const { createWorker } = await loadOCR();
       worker = await createWorker("fra", 1, {
-        workerPath: "/ocr/worker.js",
-        corePath: "/ocr/core.js",
-        langPath: "/ocr",
+        workerPath: new URL("ocr/worker.js", document.baseURI).href,
+        corePath: new URL("ocr/core.js", document.baseURI).href,
+        langPath: new URL("ocr", document.baseURI).href,
         workerBlobURL: false,
         logger: (m) => {
           if (seq === this.scanSeq && m.status === "recognizing text")

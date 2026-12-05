@@ -16,7 +16,8 @@ import { FormsModule } from "@angular/forms";
 import { Icon } from "./icon";
 import { Vault, QuotaError, allowance, FREE_LIMIT, type Note, type ArchiveInfo, type Usage } from "./vault";
 import { capacitorDriver, fromBase64, toBase64, type FileDriver } from "./fs";
-import { exportZip, restoreFromFile } from "./archive";
+import { exportZip, exportPdfZip, restoreFromFile } from "./archive";
+import { pdfName } from "./naming";
 import { nativeBilling, noBilling, type Billing } from "./billing";
 import { nativeAds, noAds, type Ads } from "./ads";
 import { isNative, openUrl, shareFile } from "./native";
@@ -35,6 +36,7 @@ import {
   extract,
   report,
   csv,
+  expensePdf,
 } from "./ledger";
 const today = iso(new Date()),
   empty = () => ({
@@ -79,6 +81,7 @@ class App {
   euros = euros;
   dateLabel = dateLabel;
   monthLabel = monthLabel;
+  allYears = () => this.years;
   megabytes = megabytes;
   freeLimit = FREE_LIMIT;
   rows = signal<Note[]>([]);
@@ -140,7 +143,7 @@ class App {
   scanText = "";
   scanSeq = 0;
   get months() {
-    return [...new Set([today.slice(0, 7), this.month(), ...this.rows().map((r) => r.day.slice(0, 7))])].filter(Boolean).sort().reverse();
+    return [...new Set([today.slice(0, 7), this.month(), ...this.rows().map((r) => r.day.slice(0, 7))])].filter((m) => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
   }
   get years() {
     return [...new Set(this.rows().map((r) => r.day.slice(0, 4)))].sort().reverse();
@@ -476,8 +479,37 @@ class App {
   }
 
   // ----- exports de la période affichée -----
+  periodLabel = (p: string) => (/^\d{4}$/.test(p) ? "Année " + p : monthLabel(p));
   private periodName() {
-    return monthLabel(this.month()) + " · " + (this.cat() || "Toutes catégories");
+    return this.periodLabel(this.month()) + " · " + (this.cat() || "Toutes catégories");
+  }
+  private pdfOf = async (n: Note, pics: Uint8Array[]) => expensePdf(n, pics.map(toUrl), "Mon carnet");
+  /** ZIP de PDF : un PDF par note de la période affichée (mois ou année), nommé date_catégorie_montant-en-lettres. */
+  pdfZip() {
+    if (!this.filtered().length || this.exporting) return;
+    return this.task(async () => {
+      const res = await exportPdfZip(this.vault, this.fs, [...this.filtered()], this.month(), this.pdfOf);
+      await shareFile(this.fs, res.path, "Notes de frais " + this.periodLabel(this.month()));
+      return `${res.notes} PDF créés dans un ZIP (${megabytes(res.bytes)} Mo).`;
+    });
+  }
+  /** PDF de la note ouverte dans la fenêtre de saisie. */
+  async pdfOne() {
+    if (!this.editing || this.busy) return;
+    this.busy = true;
+    this.err = "";
+    try {
+      const n = (await this.vault.all()).find((x) => x.id === this.form.id);
+      if (!n) throw new Error("Enregistrez d’abord la dépense.");
+      const file = pdfName(n);
+      await this.fs.write("Exports/" + file, await this.pdfOf(n, await this.vault.pictures(n.id)));
+      await shareFile(this.fs, "Exports/" + file, file);
+    } catch (e) {
+      this.err = this.failure(e);
+    } finally {
+      this.busy = false;
+      this.cd.markForCheck();
+    }
   }
   private async output(file: string, bytes: Uint8Array) {
     await this.fs.write("Exports/" + file, bytes);

@@ -3,6 +3,7 @@
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate, strToU8 } from "fflate";
 import type { FileDriver } from "./fs";
 import { fromBase64 } from "./fs";
+import { uniqueNames, periodSlug } from "./naming";
 import { QuotaError, MAX_NOTES, MAX_PAGE_BYTES, archiveNameOk, validateMeta, type Incoming, type Note, type Vault } from "./vault";
 
 const FORMAT = 2;
@@ -57,6 +58,49 @@ export async function exportZip(vault: Vault, fs: FileDriver, notes: Note[], lab
     throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error("Espace insuffisant sur l’iPhone pour créer l’export.") : e;
   }
   return { path: name, bytes, notes: notes.length };
+}
+
+/** ZIP de PDF : un PDF par note, nommé « date_catégorie_montant-en-lettres.pdf ». `makePdf` produit un PDF à la fois. */
+export async function exportPdfZip(
+  vault: Vault,
+  fs: FileDriver,
+  notes: Note[],
+  period: string,
+  makePdf: (note: Note, pictures: Uint8Array[]) => Promise<Uint8Array>,
+  now = new Date(),
+): Promise<ExportResult> {
+  if (!notes.length) throw new Error("Rien à exporter.");
+  const ordered = [...notes].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1));
+  const names = uniqueNames(ordered);
+  const name = `Exports/EpiFrais-Notes-${periodSlug(period)}-${now.toISOString().slice(0, 10)}.zip`;
+  const tmp = name + ".tmp";
+  await fs.remove(tmp);
+  let queue: Promise<void> = Promise.resolve();
+  let bytes = 0;
+  let zipError: Error | undefined;
+  const zip = new Zip((err, chunk) => {
+    if (err) { zipError = err; return; }
+    bytes += chunk.length;
+    queue = queue.then(() => fs.append(tmp, chunk));
+  });
+  try {
+    for (const [i, n] of ordered.entries()) {
+      const pdf = await makePdf(n, await vault.pictures(n.id));
+      const f = new ZipDeflate(names[i], { level: 0 }); // PDF déjà compressé
+      zip.add(f);
+      f.push(pdf, true);
+      await queue;
+      if (zipError) throw zipError;
+    }
+    zip.end();
+    await queue;
+    if (zipError) throw zipError;
+    await fs.rename(tmp, name);
+  } catch (e) {
+    await fs.remove(tmp).catch(() => undefined);
+    throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error("Espace insuffisant sur l’iPhone pour créer l’export.") : e;
+  }
+  return { path: name, bytes, notes: ordered.length };
 }
 
 const invalid = () => new Error("Ce fichier n’est pas une sauvegarde ÉpiFrais valide.");

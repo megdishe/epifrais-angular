@@ -232,3 +232,66 @@ export function csv(list: Expense[]): string {
   const rows = list.map((r) => [dateLabel(r.day), r.merchant, r.category, num(r.gross - r.vat), num(r.vat), num(r.gross), r.memo].map(cell).join(";"));
   return "\uFEFF" + ["Date;Fournisseur;Catégorie;HT;TVA;TTC;Objet", ...rows].join("\r\n") + "\r\n";
 }
+
+/** PDF d'UNE note de frais : le détail de la dépense, puis une page par photo de justificatif. */
+export async function expensePdf(e: Expense, photos: string[], owner = "Mon carnet"): Promise<Uint8Array> {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ compress: true });
+  const txt = (s: string) => s.replace(/[  ]/g, " ");
+  const text = (s: string, x: number, y: number, right = false) => doc.text(txt(s), x, y, { align: right ? "right" : "left" });
+  const head = (s: string) => {
+    doc.setFillColor(25, 62, 52);
+    doc.rect(0, 0, 210, 39, "F");
+    doc.setTextColor(222, 239, 181);
+    doc.setFontSize(10);
+    text("ÉPIFRAIS  /  " + owner.slice(0, 60), 13, 12);
+    doc.setTextColor(255);
+    doc.setFontSize(21);
+    text(s, 13, 26);
+    doc.setTextColor(27, 52, 44);
+  };
+  head("Note de frais");
+  const rows: [string, string][] = [
+    ["Date de la dépense", dateLabel(e.day)],
+    ["Fournisseur", e.merchant],
+    ["Catégorie", e.category],
+    ["Montant hors taxes", euros(e.gross - e.vat)],
+    ["TVA", euros(e.vat)],
+    ["Montant TTC", euros(e.gross)],
+  ];
+  let y = 58;
+  doc.setFontSize(11);
+  for (const [k, v] of rows) {
+    doc.setTextColor(83, 101, 88);
+    text(k, 13, y);
+    doc.setTextColor(27, 52, 44);
+    const lines = doc.splitTextToSize(txt(v), 110) as string[];
+    doc.text(lines, 197, y, { align: "right" });
+    y += Math.max(1, lines.length) * 5 + 6;
+    doc.setDrawColor(203, 210, 196);
+    doc.line(13, y - 6, 197, y - 6);
+  }
+  if (e.memo) {
+    doc.setTextColor(83, 101, 88);
+    text("Objet professionnel", 13, y);
+    doc.setTextColor(27, 52, 44);
+    const lines = doc.splitTextToSize(txt(e.memo), 179) as string[];
+    doc.text(lines, 13, y + 6);
+    y += lines.length * 5 + 12;
+  }
+  doc.setFontSize(9);
+  doc.setTextColor(83, 101, 88);
+  text(`${photos.length} justificatif(s) joint(s) · établi avec ÉpiFrais`, 13, y + 4);
+  for (const [j, img] of photos.entries()) {
+    doc.addPage();
+    head("Justificatif " + (j + 1) + "/" + photos.length);
+    doc.setFontSize(10);
+    doc.setTextColor(27, 52, 44);
+    text(e.merchant + " · " + dateLabel(e.day) + " · " + euros(e.gross), 13, 52);
+    const d = doc.getImageProperties(img),
+      top = 58,
+      k = Math.min(184 / d.width, (282 - top) / d.height);
+    doc.addImage(img, "JPEG", (210 - d.width * k) / 2, top, d.width * k, d.height * k);
+  }
+  return new Uint8Array(doc.output("arraybuffer"));
+}

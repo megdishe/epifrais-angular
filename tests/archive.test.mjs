@@ -141,3 +141,28 @@ test("export impossible : disque plein, aucun fichier partiel laissé", async ()
   await assert.rejects(exportZip(a.v, a.fs, await a.v.all(), "x"), /Espace insuffisant/);
   assert.deepEqual([...a.fs.files.keys()].filter((k) => k.startsWith("Exports")), []);
 });
+
+test("ZIP de PDF : un PDF par note, nommé date_catégorie_montant en lettres, doublons suffixés", async () => {
+  const { exportPdfZip } = await load("src/archive.ts");
+  const { expensePdf } = await load("src/ledger.ts");
+  const a = fresh();
+  await a.v.save(note(1, { day: "2025-03-12", category: "Restauration", gross: 1250 }), [jpegA]);
+  await a.v.save(note(2, { day: "2025-03-12", category: "Restauration", gross: 1300, vat: 100 }), [jpegA, jpegB]);
+  await a.v.save(note(3, { day: "2025-04-01", category: "Hébergement", gross: 8000, vat: 500 }), [jpegB]);
+  const res = await exportPdfZip(a.v, a.fs, await a.v.all(), "2025", async (n, pics) =>
+    expensePdf(n, pics.map((p) => "data:image/jpeg;base64," + Buffer.from(p).toString("base64"))));
+  assert.equal(res.path.startsWith("Exports/EpiFrais-Notes-2025-"), true);
+  const dir = mkdtempSync(join(tmpdir(), "zip-"));
+  const path = join(dir, "p.zip");
+  (await import("node:fs")).writeFileSync(path, a.fs.files.get(res.path));
+  const out = execFileSync("python3", ["-I", "-c", `
+import zipfile,sys
+z=zipfile.ZipFile(sys.argv[1]);assert z.testzip() is None
+for i in sorted(z.namelist()):
+    d=z.read(i);assert d[:5]==b"%PDF-",i
+    print(i,len(d))`, path]).toString();
+  assert.match(out, /2025-03-12_Restauration_treize-euros\.pdf/);
+  assert.match(out, /2025-03-12_Restauration_treize-euros-2\.pdf/);
+  assert.match(out, /2025-04-01_Hebergement_quatre-vingts-euros\.pdf/);
+  assert.equal(out.trim().split("\n").length, 3);
+});

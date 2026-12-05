@@ -37,7 +37,10 @@
               aria-label="Période"
               [(ngModel)]="month"
             >
-              <option value="">Tous les mois</option>
+              <option value="">Toutes les dates</option>
+              @for (y of allYears(); track y) {
+                <option [value]="y">Année {{ y }}</option>
+              }
               @for (m of months; track m) {
                 <option [value]="m">{{ monthLabel(m) }}</option>
               }
@@ -198,10 +201,13 @@
       @if (view === "exports") {
         <section class="panel pad">
           <span class="emptyicon"><ico name="file" /></span>
-          <h3>Relevé de la période</h3>
+          <h3>Notes de frais de la période</h3>
           <p>
-            Choisissez un format. Le fichier s’ouvre dans la feuille de partage
-            de l’iPhone : Fichiers, iCloud Drive, Mail, AirDrop…
+            Choisissez un mois ou une année avec le sélecteur de période en haut.
+            Chaque note devient un PDF (détail + justificatifs), nommé avec la date,
+            la catégorie et le montant arrondi à l’euro en lettres, par exemple
+            <code>2026-03-12_Restauration_treize-euros.pdf</code>. Le tout est
+            rangé dans un seul ZIP.
           </p>
           <dl>
             <div><dt>Notes sélectionnées</dt><dd>{{ filtered().length }}</dd></div>
@@ -210,11 +216,15 @@
             <div><dt>Total TTC</dt><dd>{{ euros(total) }}</dd></div>
           </dl>
           <div class="actions">
-            <button class="primary" [disabled]="!filtered().length || exporting || storageBusy" (click)="pdf()">
-              <ico name="download" />{{ exporting ? "Génération…" : "PDF avec justificatifs" }}
+            <button class="primary" [disabled]="!filtered().length || exporting || storageBusy" (click)="pdfZip()">
+              <ico name="download" /> ZIP de PDF (un par note)
             </button>
+          </div>
+          <p>Autres formats pour cette période :</p>
+          <div class="actions">
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="pdf()">{{ exporting ? "Génération…" : "Relevé récapitulatif (1 PDF)" }}</button>
             <button [disabled]="!filtered().length || exporting || storageBusy" (click)="csvFile()">Tableur (CSV)</button>
-            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="zipPeriod()">Archive restaurable (ZIP)</button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="zipPeriod()">Sauvegarde restaurable (ZIP)</button>
           </div>
         </section>
       }
@@ -464,6 +474,9 @@
             {{ busy ? "Enregistrement…" : "Enregistrer la dépense" }}
           </button>
           @if (editing) {
+            <button type="button" class="full" [disabled]="scanBusy || busy" (click)="pdfOne()">
+              <ico name="download" /> Exporter cette note en PDF
+            </button>
             @if (confirmRemove) {
               <p role="alert">Cette dépense et ses justificatifs seront effacés de cet appareil.</p>
               <button type="button" class="danger full" [disabled]="busy" (click)="remove()">

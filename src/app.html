@@ -6,10 +6,11 @@
     <nav aria-label="Navigation principale">
       @for (
         n of [
-          ["overview", "grid", "Tableau de bord"],
-          ["expenses", "receipt", "Mes dépenses"],
-          ["exports", "download", "Exports PDF"],
-          ["account", "user", "Mon compte"],
+          ["overview", "grid", "Accueil"],
+          ["expenses", "receipt", "Dépenses"],
+          ["exports", "download", "Exports"],
+          ["archives", "folder", "Archives"],
+          ["settings", "user", "Réglages"],
         ];
         track n[0]
       ) {
@@ -18,22 +19,19 @@
         </button>
       }
     </nav>
-    <div class="sidefoot"><ico name="shield" /> Espace personnel</div>
+    <div class="sidefoot"><ico name="shield" /> Données sur cet iPhone</div>
   </aside>
   <div class="workspace">
     <header>
       <span class="crumb"
         ><ico name="folder" /> Mon espace <i>/</i> <b>{{ label }}</b></span
       ><span class="mobilebrand"><img class="logo" src="/icon.png" alt=""> ÉpiFrais</span
-      ><button class="user" (click)="user ? nav('account') : auth()">
-        <span class="avatar"><ico name="user" /></span
-        >{{ user?.name || "Se connecter" }}
-      </button>
+      ><span class="plan">{{ premium ? "Illimité" : "Gratuit" }}</span>
     </header>
     <main>
       <div class="titlebar">
         <h1>{{ label }}</h1>
-        @if (view !== "account") {
+        @if (view === "overview" || view === "expenses" || view === "exports") {
           <label class="period"
             ><ico name="calendar" /><select
               aria-label="Période"
@@ -50,35 +48,23 @@
       @if (message) {
         <p class="notice" role="status">{{ message }}</p>
       }
-      @if (view === "overview" && (legacy || deviceError || (ios && !installed) || (device && device.persisted === false && device.notes))) {
-        <section class="panel pad devicealert" role="region" aria-label="Stockage sur l’appareil">
-          @if (deviceError) {
-            <p class="error" role="alert">{{ deviceError }}</p>
-          }
-          @if (legacy) {
-            <p>
-              {{ legacy }} dépense(s) enregistrée(s) avant ce changement sont encore
-              sur notre serveur. Rapatriez-les sur cet appareil : elles seront
-              ensuite effacées du serveur.
-            </p>
-            <button class="primary" [disabled]="storageBusy" (click)="importLegacy()">
-              Rapatrier sur cet appareil
-            </button>
-          }
-          @if (ios && !installed) {
-            <p>
-              Sur iPhone, ajoutez ÉpiFrais à l’écran d’accueil (Partager, puis
-              « Sur l’écran d’accueil »). Dans Safari, iOS peut effacer les
-              données d’un site après sept jours sans visite.
-            </p>
-          }
-          @if (device && device.persisted === false && device.notes) {
-            <p>
-              Le stockage n’est pas encore protégé contre le nettoyage automatique.
-            </p>
-            <button [disabled]="storageBusy" (click)="allowStorage()">Protéger le stockage</button>
-          }
-          <button class="textbtn" (click)="nav('account')">Stockage et sauvegarde <ico name="arr" /></button>
+      @if (deviceError) {
+        <p class="error" role="alert">{{ deviceError }}</p>
+      }
+      @if (overQuota) {
+        <section class="panel pad devicealert" role="alert">
+          <p>
+            Votre espace dépasse la limite gratuite de 500 Mo
+            ({{ megabytes(usage.bytes) }} Mo). Vos données sont conservées et
+            exportables, mais vous ne pouvez plus en ajouter tant que vous
+            n’avez pas libéré de la place ou repris l’abonnement.
+          </p>
+          <button (click)="nav('archives')">Archiver et exporter <ico name="arr" /></button>
+        </section>
+      } @else if (!premium && usage.bytes > 0.8 * freeLimit) {
+        <section class="panel pad devicealert" role="status">
+          <p>Espace gratuit utilisé à {{ meter }} % ({{ megabytes(usage.bytes) }} Mo sur 500 Mo).</p>
+          <button (click)="nav('archives')">Archiver et exporter <ico name="arr" /></button>
         </section>
       }
       @if (view === "overview") {
@@ -212,217 +198,189 @@
       @if (view === "exports") {
         <section class="panel pad">
           <span class="emptyicon"><ico name="file" /></span>
-          <h3>Relevé de dépenses</h3>
+          <h3>Relevé de la période</h3>
           <p>
-            Un tableau détaillé et toutes les pages de vos justificatifs dans un
-            seul PDF.
+            Choisissez un format. Le fichier s’ouvre dans la feuille de partage
+            de l’iPhone : Fichiers, iCloud Drive, Mail, AirDrop…
           </p>
           <dl>
-            <div>
-              <dt>Notes sélectionnées</dt>
-              <dd>{{ filtered().length }}</dd>
-            </div>
-            <div>
-              <dt>Total hors taxes</dt>
-              <dd>{{ euros(total - vat) }}</dd>
-            </div>
-            <div>
-              <dt>TVA facturée</dt>
-              <dd>{{ euros(vat) }}</dd>
-            </div>
-            <div>
-              <dt>Total TTC</dt>
-              <dd>{{ euros(total) }}</dd>
-            </div>
+            <div><dt>Notes sélectionnées</dt><dd>{{ filtered().length }}</dd></div>
+            <div><dt>Total hors taxes</dt><dd>{{ euros(total - vat) }}</dd></div>
+            <div><dt>TVA facturée</dt><dd>{{ euros(vat) }}</dd></div>
+            <div><dt>Total TTC</dt><dd>{{ euros(total) }}</dd></div>
           </dl>
-          <button
-            class="primary"
-            [disabled]="!filtered().length || exporting"
-            (click)="pdf()"
-          >
-            <ico name="download" />{{
-              exporting ? "Génération…" : "Télécharger le PDF"
-            }}
-          </button>
+          <div class="actions">
+            <button class="primary" [disabled]="!filtered().length || exporting || storageBusy" (click)="pdf()">
+              <ico name="download" />{{ exporting ? "Génération…" : "PDF avec justificatifs" }}
+            </button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="csvFile()">Tableur (CSV)</button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="zipPeriod()">Archive restaurable (ZIP)</button>
+          </div>
         </section>
       }
-      @if (view === "account") {
+      @if (view === "archives") {
         <section class="panel pad">
-          <h3>{{ user ? "Profil" : "Votre espace personnel" }}</h3>
-          @if (!user) {
-            <p>
-              Aucun compte n’est nécessaire pour scanner et enregistrer vos
-              notes : elles restent sur cet appareil. Le compte sert à passer à
-              la formule sans publicité.
-            </p>
-            <div class="actions">
-              <button class="primary" (click)="auth('register')">
-                Créer un compte</button
-              ><button (click)="auth()">Se connecter</button>
-            </div>
-          } @else {
-            <p>{{ user.provider ? "Connexion" : "Identifiant" }} · {{ user.login }}</p>
-            <label
-              >Nom du compte<input [(ngModel)]="name" maxlength="80"
-            /></label>
-            <div class="actions">
-              <button (click)="account('rename')" [disabled]="busy">
-                Enregistrer le nom</button
-              ><button (click)="account('logout')" [disabled]="busy">
-                Se déconnecter
-              </button>
-            </div>
-          }
-        </section>
-        <section class="panel pad" aria-labelledby="deviceTitle">
-          <h3 id="deviceTitle">Stockage sur cet appareil</h3>
+          <h3>Votre espace</h3>
           <p>
-            Vos dépenses et vos photos de justificatifs sont enregistrées dans
-            l’espace privé d’ÉpiFrais sur cet appareil. Elles ne sont pas envoyées
-            à nos serveurs : nous ne pouvons ni les lire, ni les récupérer.
+            {{ usage.notes }} dépense(s) actives · {{ usage.archived }} archivée(s) ·
+            {{ megabytes(usage.bytes) }} Mo utilisés
+            @if (premium) { (illimité, dans la limite de la place libre de l’iPhone) } @else { sur 500 Mo }
           </p>
-          @if (deviceError) {
-            <p class="error" role="alert">{{ deviceError }}</p>
-          } @else if (device) {
-            <p>
-              {{ device.notes }} dépense(s) · {{ megabytes(device.bytes) }} Mo de justificatifs
-              @if (device.quota) { · espace autorisé par le navigateur : {{ megabytes(device.quota) }} Mo }
-            </p>
-            <p>
-              Protection contre le nettoyage automatique :
-              <b>{{ device.persisted === null ? "non disponible sur ce navigateur" : device.persisted ? "active" : "non accordée" }}</b>
-            </p>
+          @if (!premium) {
+            <div class="meter" role="img" [attr.aria-label]="'Espace utilisé : ' + meter + ' %'"><i [style.width.%]="meter"></i></div>
           }
-          @if (ios && !installed) {
-            <p>
-              Ajoutez ÉpiFrais à l’écran d’accueil de l’iPhone : dans Safari, iOS
-              peut effacer les données d’un site après sept jours sans visite.
-            </p>
-          }
+          <p>
+            Archiver range d’anciennes dépenses hors de votre carnet sans les
+            supprimer. Pour libérer de l’espace : exportez l’archive, vérifiez
+            que le fichier est enregistré (Fichiers, iCloud Drive), puis
+            supprimez l’archive. Vous pourrez la restaurer à tout moment.
+          </p>
           <div class="actions">
-            @if (device && device.persisted !== true && device.persisted !== null) {
-              <button class="primary" [disabled]="storageBusy" (click)="allowStorage()">
-                Autoriser le stockage protégé
-              </button>
-            }
-            <button [disabled]="storageBusy || !device?.notes" (click)="saveBackup()">
-              Sauvegarder dans Fichiers
-            </button>
-            <label class="filebtn">
-              Restaurer une sauvegarde
-              <input type="file" accept="application/json,.json" [disabled]="storageBusy" (change)="restoreBackup($event)" />
+            <label>Archiver l’année
+              <select [(ngModel)]="yearToArchive">
+                <option value="">Choisir…</option>
+                @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
+              </select>
             </label>
+            <button class="primary" [disabled]="!yearToArchive || storageBusy" (click)="archiveYear()">Archiver</button>
           </div>
-          <p>
-            Si vous perdez ou réinitialisez cet appareil, vos dépenses sont
-            perdues : gardez une sauvegarde à jour. Les données ne sont pas
-            chiffrées par ÉpiFrais ; elles sont protégées par le verrouillage de
-            l’appareil.
-          </p>
-          @if (legacy) {
-            <p>{{ legacy }} dépense(s) sont encore sur notre serveur.</p>
-            <button [disabled]="storageBusy" (click)="importLegacy()">Rapatrier sur cet appareil</button>
+        </section>
+        <section class="panel">
+          <div class="panelhead"><h3>Archives</h3></div>
+          @if (!archives.length) {
+            <div class="empty">
+              <span class="emptyicon"><ico name="folder" /></span>
+              <strong>Aucune archive</strong>
+              <span>Archivez une année pour la ranger et pouvoir l’exporter.</span>
+            </div>
           }
-          <button class="danger" [disabled]="storageBusy || !device?.notes" (click)="confirmWipe = !confirmWipe">
-            Effacer les dépenses de cet appareil
-          </button>
-          @if (confirmWipe) {
-            <p role="alert">Cette action est définitive. Faites d’abord une sauvegarde.</p>
-            <button class="danger" [disabled]="storageBusy" (click)="wipeDevice()">Confirmer l’effacement</button>
+          @for (a of archives; track a.name) {
+            <div class="archive">
+              <div>
+                <b>{{ a.name }}</b>
+                <small>{{ a.notes }} dépense(s) · {{ megabytes(a.bytes) }} Mo · {{ dateLabel(a.from) }} – {{ dateLabel(a.to) }}</small>
+              </div>
+              <div class="actions">
+                <button (click)="showArchive(a.name)">Voir</button>
+                <button class="primary" [disabled]="storageBusy" (click)="exportArchive(a.name)">Exporter (ZIP)</button>
+                <button [disabled]="storageBusy" (click)="unarchive(a.name)">Désarchiver</button>
+                <button class="danger" [disabled]="storageBusy" (click)="confirmDelete = confirmDelete === a.name ? '' : a.name">Supprimer</button>
+              </div>
+              @if (confirmDelete === a.name) {
+                <p role="alert">
+                  @if (exported.has(a.name)) {
+                    Export créé pendant cette session. Vérifiez qu’il est bien enregistré dans Fichiers ou iCloud Drive avant de continuer.
+                  } @else {
+                    Aucun export n’a été fait pour cette archive. Sans export, la suppression est définitive.
+                  }
+                  Les {{ a.notes }} dépense(s) et leurs photos seront effacées de l’iPhone.
+                </p>
+                <button class="danger" [disabled]="storageBusy" (click)="deleteArchive(a.name)">Supprimer définitivement</button>
+              }
+            </div>
           }
         </section>
-        @if (user) {
-          <section class="panel pad">
-            <h3>
-              {{ user.premium ? "Formule sans publicité" : "Formule gratuite" }}
-            </h3>
-            <p>
-              Scan et exports inclus. L’abonnement à 5,00 € par an supprime les
-              annonces et se renouvelle chaque année.
-            </p>
-            @if (user.premium) {
-              <button (click)="account('portal')" [disabled]="busy">
-                Gérer l’abonnement
-              </button>
-            } @else {
-              <button
-                class="primary"
-                (click)="account('checkout')"
-                [disabled]="!payments || busy"
-              >
-                {{
-                  payments
-                    ? "Passer à la formule sans publicité"
-                    : "Paiement en attente d’activation"
-                }}
-              </button>
-            }
-          </section>
-          <section class="panel pad">
-            <button class="danger" (click)="pendingDelete = !pendingDelete">
-              Supprimer mon compte
-            </button>
-            @if (pendingDelete) {
-              <p>
-                Cette action efface définitivement votre compte (identifiant,
-                connexion, références d’abonnement) et les éventuelles dépenses
-                encore gardées sur notre serveur. Les dépenses enregistrées sur
-                cet appareil ne sont pas concernées. Un abonnement actif sera
-                arrêté à sa prochaine échéance.
-              </p>
-              @if (user.provider) {
-                <p>Pour confirmer, connectez-vous depuis moins de cinq minutes.</p>
-                <a class="identity" [href]="'/api/auth/' + user.provider + '/start'">Se reconnecter</a>
-              } @else {
-                <label>Mot de passe<input type="password" [(ngModel)]="pass" /></label>
-              }
-              <button
-                class="danger"
-                [disabled]="busy"
-                (click)="account('delete')"
-              >
-                Confirmer la suppression
+        @if (openArchive) {
+          <section class="panel">
+            <div class="panelhead">
+              <h3>Archive « {{ openArchive }} »</h3>
+              <button class="textbtn" (click)="openArchive = ''">Fermer</button>
+            </div>
+            @for (r of archiveRows; track r.id) {
+              <button class="row" (click)="entry(r)">
+                <span class="metricicon"><ico [name]="icons[cats.indexOf(r.category)]" /></span
+                ><span><b>{{ r.merchant }}</b><small>{{ dateLabel(r.day) }} · {{ r.category }}</small></span
+                ><strong>{{ euros(r.gross) }}</strong>
               </button>
             }
           </section>
         }
       }
-      <a class="guide-link" href="/guide.html">Accueil ÉpiFrais</a> · <a class="guide-link" href="/confidentialite.html">Confidentialité</a> · <a class="guide-link" href="/conditions.html">Conditions</a>
-      @if (sponsor && !user?.premium) {
-        <a
-          class="sponsor"
-          [href]="sponsor.url"
-          rel="sponsored noopener noreferrer"
-          target="_blank"
-          >Publicité · {{ sponsor.name }} ↗</a
-        >
+      @if (view === "settings") {
+        <section class="panel pad">
+          <h3>Stockage sur cet iPhone</h3>
+          <p>
+            Vos dépenses et vos photos restent dans l’espace d’ÉpiFrais sur
+            l’iPhone ; aucune n’est envoyée à un serveur. Elles apparaissent dans
+            l’app Fichiers (Sur mon iPhone &gt; ÉpiFrais). Si vous perdez
+            l’iPhone sans sauvegarde, elles sont perdues : exportez régulièrement.
+          </p>
+          <p>{{ usage.notes + usage.archived }} dépense(s) · {{ megabytes(usage.bytes) }} Mo</p>
+          @if (!premium) {
+            <div class="meter" role="img" [attr.aria-label]="'Espace utilisé : ' + meter + ' %'"><i [style.width.%]="meter"></i></div>
+            <p>Formule gratuite : 500 Mo, avec publicité.</p>
+          } @else {
+            <p>Formule illimitée : stockage limité seulement par la place libre de l’iPhone, sans publicité.</p>
+          }
+          <div class="actions">
+            <button class="primary" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="exportEverything()">Tout exporter (ZIP)</button>
+            <label class="filebtn">
+              Restaurer depuis un export
+              <input type="file" accept=".zip,.json,application/zip,application/json" [disabled]="storageBusy" (change)="restore($event)" />
+            </label>
+          </div>
+          <p>
+            La restauration accepte les exports ZIP d’ÉpiFrais et les anciennes
+            sauvegardes .json de la version web. Une dépense déjà présente est
+            remplacée par celle du fichier.
+          </p>
+        </section>
+        <section class="panel pad">
+          <h3>{{ premium ? "Abonnement actif" : "Stockage illimité" }}</h3>
+          @if (premium) {
+            <p>Merci. Votre abonnement supprime la limite de 500 Mo et les publicités.</p>
+            @if (native) { <button [disabled]="storageBusy" (click)="manageSubscription()">Gérer l’abonnement</button> }
+          } @else {
+            <p>
+              L’abonnement annuel{{ price ? " (" + price + " par an)" : "" }} supprime
+              la limite de 500 Mo (jusqu’à la place libre de l’iPhone) et les
+              publicités. Il se renouvelle automatiquement et se résilie à tout
+              moment dans les réglages de votre compte Apple. Si vous résiliez,
+              vos données sont conservées ; seul l’ajout au-delà de 500 Mo est
+              bloqué.
+            </p>
+            @if (native) {
+              <div class="actions">
+                <button class="primary" [disabled]="storageBusy" (click)="subscribe()">S’abonner</button>
+                <button [disabled]="storageBusy" (click)="restorePurchases()">Restaurer mes achats</button>
+              </div>
+            } @else {
+              <p>L’abonnement est disponible dans l’application iPhone.</p>
+            }
+          }
+        </section>
+        <section class="panel pad">
+          <h3>Confidentialité et mentions</h3>
+          <div class="actions">
+            <button (click)="privacyUrl()">Politique de confidentialité</button>
+            <button (click)="termsUrl()">Conditions d’utilisation</button>
+            @if (native && !premium) { <button (click)="adChoices()">Choix publicitaires</button> }
+          </div>
+        </section>
+        <section class="panel pad">
+          <h3>Zone sensible</h3>
+          <button [disabled]="storageBusy" (click)="confirmExports = !confirmExports">Vider le dossier Exports</button>
+          @if (confirmExports) {
+            <p role="alert">Supprime les fichiers d’export créés par l’app. Ceux que vous avez déjà enregistrés ailleurs ne sont pas touchés ; les autres seraient perdus.</p>
+            <button class="danger" [disabled]="storageBusy" (click)="clearExports()">Confirmer</button>
+          }
+          <button class="danger" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="confirmWipe = !confirmWipe">Effacer toutes mes données</button>
+          @if (confirmWipe) {
+            <p role="alert">Toutes les dépenses, archives et photos seront effacées de l’iPhone. Faites d’abord un export.</p>
+            <button class="danger" [disabled]="storageBusy" (click)="wipeDevice()">Confirmer l’effacement</button>
+          }
+        </section>
       }
     </main>
   </div>
 </div>
 @if (modal) {
   <div class="overlay">
-    <section
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modalTitle"
-      class="modal"
-    >
+    <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="modal">
       <div class="panelhead">
-        <h3 id="modalTitle">
-          {{
-            modal === "auth"
-              ? authMode === "login"
-                ? "Se connecter"
-                : "Créer un compte"
-              : "Note de frais"
-          }}
-        </h3>
-        <button class="square" (click)="close()" aria-label="Fermer">
-          <ico name="close" />
-        </button>
+        <h3 id="modalTitle">Note de frais</h3>
+        <button class="square" (click)="close()" aria-label="Fermer"><ico name="close" /></button>
       </div>
-      @if (modal === "entry") {
         <form ngNativeValidate (ngSubmit)="save()">
           <div class="actions">
             <label class="filebtn"
@@ -452,7 +410,7 @@
                 ><button
                   type="button"
                   [disabled]="scanBusy || busy"
-                  (click)="images.splice($index, 1)"
+                  (click)="dropImage($index)"
                   aria-label="Retirer la page"
                 >
                   ×
@@ -518,75 +476,6 @@
             }
           }
         </form>
-      } @else {
-        <div class="socials">
-          @for (provider of socials; track provider) {
-            @if (providers.includes(provider)) {
-              <a class="identity" [href]="'/api/auth/' + provider + '/start'">
-                {{ authMode === "register" ? "S’inscrire" : "Continuer" }} avec {{ provider === 'google' ? 'Google' : 'Apple' }}
-              </a>
-            } @else {
-              <button class="identity" type="button" disabled aria-disabled="true">
-                {{ provider === 'google' ? 'Google' : 'Apple' }} · bientôt disponible
-              </button>
-            }
-          }
-        </div>
-        <p class="or"><span>ou avec un identifiant</span></p>
-        <a class="guide-link" href="/confidentialite.html">Utilisation de vos données</a>
-        <form ngNativeValidate (ngSubmit)="submitAuth()">
-          @if (authMode === "register") {
-            <label
-              >Nom du compte<input
-                name="name"
-                [(ngModel)]="name"
-                required
-                maxlength="80"
-                autocomplete="organization"
-            /></label>
-          }
-          <label
-            >Identifiant<input
-              name="login"
-              [(ngModel)]="login"
-              required
-              minlength="3"
-              maxlength="48"
-              autocomplete="username"
-              autocapitalize="none"
-              placeholder="ex. epicraft" /></label
-          ><label
-            >Mot de passe<input
-              name="pass"
-              type="password"
-              [(ngModel)]="pass"
-              required
-              minlength="10"
-              maxlength="128"
-              [autocomplete]="
-                authMode === 'login' ? 'current-password' : 'new-password'
-              "
-          /></label>
-          @if (err) {
-            <p class="error" role="alert">{{ err }}</p>
-          }
-          <button class="primary full" [disabled]="busy">
-            {{
-              authMode === "login" ? "Se connecter" : "Créer mon compte"
-            }}</button
-          ><button
-            class="textbtn full"
-            type="button"
-            (click)="
-              authMode = authMode === 'login' ? 'register' : 'login'; err = ''
-            "
-          >
-            {{
-              authMode === "login" ? "Créer un compte" : "J’ai déjà un compte"
-            }}
-          </button>
-        </form>
-      }
     </section>
   </div>
 }

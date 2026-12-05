@@ -5,7 +5,8 @@ import { CONFIG } from "./config";
 export interface Ads {
   /** Consentement + initialisation. Sans effet hors application. */
   start(): Promise<void>;
-  show(): Promise<void>;
+  /** `margin` : hauteur (px) à laisser libre sous la bannière (barre de navigation). */
+  show(margin?: number): Promise<void>;
   hide(): Promise<void>;
   /** Rouvre le choix de confidentialité (obligatoire pour les utilisateurs concernés). */
   privacyChoices(): Promise<void>;
@@ -17,7 +18,10 @@ export async function nativeAds(): Promise<Ads> {
   const { AdMob, BannerAdSize, BannerAdPosition } = await import("@capacitor-community/admob");
   let ready = false;
   let shown = false;
+  let want = false; // état souhaité par l'interface ; les actions natives sont exécutées une à une
   let starting: Promise<void> | undefined;
+  let queue: Promise<void> = Promise.resolve();
+  const enqueue = (job: () => Promise<void>) => (queue = queue.then(job, job));
   const start = () =>
     (starting ??= (async () => {
       try {
@@ -32,18 +36,24 @@ export async function nativeAds(): Promise<Ads> {
     })());
   return {
     start,
-    async show() {
-      await start();
-      if (!ready || shown) return;
-      try {
-        await AdMob.showBanner({ adId: CONFIG.ads.banner, isTesting: CONFIG.ads.testing, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0 });
-        shown = true;
-      } catch { /* pas de pub, l'application reste utilisable */ }
+    show(margin = 0) {
+      want = true;
+      return enqueue(async () => {
+        await start();
+        if (!ready || !want || shown) return;
+        try {
+          await AdMob.showBanner({ adId: CONFIG.ads.banner, isTesting: CONFIG.ads.testing, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin });
+          shown = true;
+        } catch { /* pas de pub, l'application reste utilisable */ }
+      });
     },
-    async hide() {
-      if (!shown) return;
-      shown = false;
-      try { await AdMob.removeBanner(); } catch { /* déjà retirée */ }
+    hide() {
+      want = false;
+      return enqueue(async () => {
+        if (!shown) return;
+        shown = false;
+        try { await AdMob.removeBanner(); } catch { /* déjà retirée */ }
+      });
     },
     async privacyChoices() {
       await start();

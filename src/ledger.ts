@@ -1,9 +1,3 @@
-export interface User {
-  provider?: "google" | "apple" | null;
-  name: string;
-  login: string;
-  premium: boolean;
-}
 export interface Expense {
   id: string;
   day: string;
@@ -55,25 +49,6 @@ export const cents = (s: string) =>
   /^\d{1,7}([.,]\d{1,2})?$/.test(s.trim())
     ? Math.round(Number(s.trim().replace(",", ".")) * 100)
     : NaN;
-export async function call<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const res = await fetch("/api/" + path, {
-    method,
-    headers: method === "GET" ? {} : { "Content-Type": "application/json" },
-    body: method === "GET" ? undefined : JSON.stringify(body ?? {}),
-  });
-  let result;
-  try {
-    result = await res.json();
-  } catch {
-    throw Error("Le serveur ne répond pas. Vérifiez la connexion.");
-  }
-  if (!res.ok) throw Error(result.error || "Opération impossible.");
-  return result;
-}
 export async function picture(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
@@ -146,7 +121,7 @@ export async function report(
   title: string,
   name: string,
   photosOf: (id: string) => Promise<string[]>,
-) {
+): Promise<{ name: string; bytes: Uint8Array }> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ compress: true });
   const txt = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
@@ -241,5 +216,19 @@ export async function report(
     doc.setFontSize(8);
     text("Page " + i + " / " + doc.getNumberOfPages(), 197, 290, true);
   }
-  doc.save("EpiFrais-" + title.replace(/[^\p{L}\p{N}-]+/gu, "-") + ".pdf");
+  return {
+    name: "EpiFrais-" + title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") + ".pdf",
+    bytes: new Uint8Array(doc.output("arraybuffer")),
+  };
+}
+
+/** CSV pour tableur français : séparateur « ; », virgule décimale, BOM UTF-8, formules neutralisées. */
+export function csv(list: Expense[]): string {
+  const cell = (v: string) => {
+    const t = /^[=+\-@\t\r]/.test(v) ? "'" + v : v;
+    return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const num = (n: number) => (n / 100).toFixed(2).replace(".", ",");
+  const rows = list.map((r) => [dateLabel(r.day), r.merchant, r.category, num(r.gross - r.vat), num(r.vat), num(r.gross), r.memo].map(cell).join(";"));
+  return "\uFEFF" + ["Date;Fournisseur;Catégorie;HT;TVA;TTC;Objet", ...rows].join("\r\n") + "\r\n";
 }

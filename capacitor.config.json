@@ -1,0 +1,9 @@
+{
+  "appId": "fr.epicraft.epifrais",
+  "appName": "ÉpiFrais",
+  "webDir": "dist/app/browser",
+  "ios": {
+    "contentInset": "always",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

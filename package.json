@@ -1,13 +1,12 @@
 {
-  "name": "epifrais-angular",
+  "name": "epifrais",
   "version": "1.0.0",
   "description": "",
   "scripts": {
     "build": "node scripts/assets.mjs && ng build",
-    "start": "node server/start.mjs",
-    "dev": "node server/start.mjs",
-    "test": "node --test \"server/*.test.mjs\"",
-    "deploy:free": "npm run build && node scripts/deploy-free.mjs"
+    "test": "node --test \"tests/*.test.mjs\"",
+    "ios:sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "keywords": [],
   "author": "",
@@ -21,7 +20,16 @@
     "@angular/core": "22.3.0",
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/device": "^9.0.2",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/native-purchases": "^9.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
+    "fflate": "^0.8.3",
     "jose": "6.3.0",
     "jspdf": "^4.2.1",
     "rxjs": "^7.8.2",
@@ -31,7 +39,10 @@
   },
   "private": true,
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "fake-indexeddb": "^6.2.9"
+    "@capacitor/cli": "^9.1.0",
+    "esbuild": "^0.28.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

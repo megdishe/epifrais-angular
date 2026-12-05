@@ -38,6 +38,8 @@ import {
   expensePdf,
 } from "./ledger";
 import { extract } from "./receipt";
+import { t, lang, setLang } from "./i18n";
+import type { AmountStyle } from "./naming";
 import { readLines } from "./ocr";
 import { canScan, scanPages } from "./scanner";
 const today = iso(new Date()),
@@ -61,6 +63,14 @@ const fromUrl = (u: string) => fromBase64(u.slice(JPEG_URL.length));
   templateUrl: "./app.html",
 })
 class App {
+  t = t;
+  lang = lang;
+  setLang = setLang;
+  nameStyle = signal<AmountStyle>(((): AmountStyle => { try { return localStorage.getItem("app.nameStyle") === "digits" ? "digits" : "letters"; } catch { return "letters"; } })());
+  setNameStyle(v: AmountStyle) {
+    this.nameStyle.set(v);
+    try { localStorage.setItem("app.nameStyle", v); } catch { /* ignoré */ }
+  }
   cats = cats;
   icons = icons;
   euros = euros;
@@ -159,7 +169,7 @@ class App {
       .sort((a, b) => b.sum - a.sum);
   }
   get label() {
-    return { overview: "Tableau de bord", expenses: "Mes dépenses", exports: "Exports", archives: "Archives", settings: "Réglages" }[this.view] ?? "";
+    return { overview: t("Tableau de bord"), expenses: t("Mes dépenses"), exports: t("Exports"), archives: t("Archives"), settings: t("Réglages") }[this.view] ?? "";
   }
   /** Part du plafond gratuit utilisée (0 à 100) ; abonné : pas de plafond. */
   get meter() {
@@ -217,9 +227,9 @@ class App {
   failure(e: unknown) {
     if (e instanceof QuotaError || (e as Error)?.name === "QuotaError")
       return this.premium
-        ? "Espace insuffisant sur l’iPhone."
-        : "Limite gratuite de 500 Mo atteinte. Archivez et exportez d’anciennes dépenses puis supprimez l’archive, ou passez à l’abonnement (stockage illimité).";
-    return e instanceof Error ? e.message : "Opération impossible.";
+        ? t("Espace insuffisant sur l’iPhone.")
+        : t("Limite gratuite de 500 Mo atteinte. Archivez et exportez d’anciennes dépenses puis supprimez l’archive, ou passez à l’abonnement (stockage illimité).");
+    return e instanceof Error ? e.message : t("Opération impossible.");
   }
   nav(v: string) {
     this.view = v;
@@ -293,7 +303,7 @@ class App {
   async ingest(files: Blob[]) {
     if (!files.length || this.scanBusy) return;
     if (files.length + this.images.length > 8) {
-      this.err = "Maximum huit pages par dépense.";
+      this.err = t("Maximum huit pages par dépense.");
       return;
     }
     const seq = ++this.scanSeq;
@@ -309,23 +319,23 @@ class App {
         this.imagesChanged = true;
         this.cd.markForCheck();
       }
-      this.scanText = "Lecture du justificatif…";
+      this.scanText = t("Lecture du justificatif…");
       this.cd.markForCheck();
       for (const img of imgs) {
         const lines = await readLines(img, (p) => {
-          if (seq === this.scanSeq) { this.scanText = "Lecture OCR · " + p + " %"; this.cd.markForCheck(); }
+          if (seq === this.scanSeq) { this.scanText = t("Lecture OCR · {p} %", { p }); this.cd.markForCheck(); }
         });
         if (seq !== this.scanSeq) return;
         const found = extract(lines);
         for (const key of ["merchant", "day", "category", "gross", "vat"] as const)
           if (!this.form[key] && found[key]) this.draft.update((f) => ({ ...f, [key]: found[key] }));
       }
-      this.scanText = "Lecture terminée. Vérifiez les champs avant l’enregistrement.";
+      this.scanText = t("Lecture terminée. Vérifiez les champs avant l’enregistrement.");
     } catch {
       if (seq === this.scanSeq)
         this.scanText = this.images.length
-          ? "Vérifiez les données ou complétez-les manuellement."
-          : "Image illisible. Importez une photo JPEG ou PNG.";
+          ? t("Vérifiez les données ou complétez-les manuellement.")
+          : t("Image illisible. Importez une photo JPEG ou PNG.");
     } finally {
       if (seq === this.scanSeq) this.scanBusy = false;
       this.cd.markForCheck();
@@ -335,7 +345,7 @@ class App {
     const gross = cents(this.form.gross),
       vat = cents(this.form.vat);
     if (this.fields().invalid() || !this.images.length || !(gross > 0 && vat >= 0 && vat <= gross)) {
-      this.err = "Ajoutez un justificatif et vérifiez les montants TTC et TVA.";
+      this.err = t("Ajoutez un justificatif et vérifiez les montants TTC et TVA.");
       return;
     }
     this.busy = true;
@@ -350,7 +360,7 @@ class App {
       this.search.set("");
       await this.reload();
       this.modal = "";
-      this.message = "Dépense enregistrée.";
+      this.message = t("Dépense enregistrée.");
     } catch (e) {
       this.err = this.failure(e);
     } finally {
@@ -366,7 +376,7 @@ class App {
       await this.vault.remove(this.form.id);
       await this.reload();
       this.modal = "";
-      this.message = "Dépense supprimée de cet appareil.";
+      this.message = t("Dépense supprimée de cet appareil.");
     } catch (e) {
       this.err = this.failure(e);
     } finally {
@@ -400,7 +410,7 @@ class App {
     return this.task(async () => {
       const n = await this.vault.archive(y, `${y}-01-01`, `${y}-12-31`);
       this.yearToArchive = "";
-      return `${n} dépense(s) placée(s) dans l’archive « ${y} ». Elles comptent toujours dans votre espace tant que vous ne les supprimez pas.`;
+      return t("{n} dépense(s) placée(s) dans l’archive « {y} ». Elles comptent toujours dans votre espace tant que vous ne les supprimez pas.", { n, y });
     });
   }
   async showArchive(name: string) {
@@ -412,22 +422,22 @@ class App {
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, await this.vault.listArchived(name), "Archive-" + name);
       this.exported.add(name);
-      await shareFile(this.fs, res.path, "Archive ÉpiFrais " + name);
-      return `Export créé (${megabytes(res.bytes)} Mo). Enregistrez-le dans Fichiers ou iCloud Drive ; copie aussi dans ${this.where}.`;
+      await shareFile(this.fs, res.path, t("Archive ÉpiFrais {name}", { name }));
+      return t("Export créé ({mb} Mo). Enregistrez-le dans Fichiers ou iCloud Drive ; copie aussi dans {where}.", { mb: megabytes(res.bytes), where: this.where });
     });
   }
   exportEverything() {
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, await this.vault.all(), "Tout");
-      await shareFile(this.fs, res.path, "Sauvegarde ÉpiFrais");
-      return `Sauvegarde complète créée (${megabytes(res.bytes)} Mo).`;
+      await shareFile(this.fs, res.path, t("Sauvegarde ÉpiFrais"));
+      return t("Sauvegarde complète créée ({mb} Mo).", { mb: megabytes(res.bytes) });
     });
   }
   unarchive(name: string) {
     return this.task(async () => {
       const n = await this.vault.unarchive(name);
       if (this.openArchive === name) this.openArchive = "";
-      return `${n} dépense(s) remises dans votre carnet.`;
+      return t("{n} dépense(s) remises dans votre carnet.", { n });
     });
   }
   deleteArchive(name: string) {
@@ -436,7 +446,7 @@ class App {
       this.confirmDelete = "";
       this.exported.delete(name);
       if (this.openArchive === name) this.openArchive = "";
-      return `Archive « ${name} » supprimée (${n} dépense(s)). Espace libéré.`;
+      return t("Archive « {name} » supprimée ({n} dépense(s)). Espace libéré.", { name, n });
     });
   }
   async restore(ev: Event) {
@@ -446,37 +456,37 @@ class App {
     if (!file) return;
     await this.task(async () => {
       const n = await restoreFromFile(this.vault, this.fs, file);
-      return `${n} dépense(s) restaurée(s). Les dépenses déjà présentes ont été remplacées par celles du fichier.`;
+      return t("{n} dépense(s) restaurée(s). Les dépenses déjà présentes ont été remplacées par celles du fichier.", { n });
     });
   }
   wipeDevice() {
     return this.task(async () => {
       await this.vault.removeAll();
       this.confirmWipe = false;
-      return "Toutes les dépenses et archives de cet appareil ont été effacées.";
+      return t("Toutes les dépenses et archives de cet appareil ont été effacées.");
     });
   }
   clearExports() {
     return this.task(async () => {
       await this.fs.remove("Exports");
       this.confirmExports = false;
-      return "Dossier Exports vidé. Les copies déjà enregistrées ailleurs ne sont pas touchées.";
+      return t("Dossier Exports vidé. Les copies déjà enregistrées ailleurs ne sont pas touchées.");
     });
   }
 
   // ----- exports de la période affichée -----
-  periodLabel = (p: string) => (/^\d{4}$/.test(p) ? "Année " + p : monthLabel(p));
+  periodLabel = (p: string) => (/^\d{4}$/.test(p) ? t("Année {y}", { y: p }) : monthLabel(p));
   private periodName() {
-    return this.periodLabel(this.month()) + " · " + (this.cat() || "Toutes catégories");
+    return this.periodLabel(this.month()) + " · " + (this.cat() ? t(this.cat()) : t("Toutes catégories"));
   }
   private pdfOf = async (n: Note, pics: Uint8Array[]) => expensePdf(n, pics.map(toUrl));
   /** ZIP de PDF : un PDF par note de la période affichée (mois ou année), nommé date_catégorie_montant-en-lettres. */
   pdfZip() {
     if (!this.filtered().length || this.exporting) return;
     return this.task(async () => {
-      const res = await exportPdfZip(this.vault, this.fs, [...this.filtered()], this.month(), this.pdfOf);
-      await shareFile(this.fs, res.path, "Notes de frais " + this.periodLabel(this.month()));
-      return `${res.notes} PDF créés dans un ZIP (${megabytes(res.bytes)} Mo).`;
+      const res = await exportPdfZip(this.vault, this.fs, [...this.filtered()], this.month(), this.pdfOf, new Date(), this.nameStyle());
+      await shareFile(this.fs, res.path, t("Notes de frais {p}", { p: this.periodLabel(this.month()) }));
+      return t("{n} PDF créés dans un ZIP ({mb} Mo).", { n: res.notes, mb: megabytes(res.bytes) });
     });
   }
   /** PDF de la note ouverte dans la fenêtre de saisie. */
@@ -486,8 +496,8 @@ class App {
     this.err = "";
     try {
       const n = (await this.vault.all()).find((x) => x.id === this.form.id);
-      if (!n) throw new Error("Enregistrez d’abord la dépense.");
-      const file = pdfName(n);
+      if (!n) throw new Error(t("Enregistrez d’abord la dépense."));
+      const file = pdfName(n, this.nameStyle());
       await this.fs.write("Exports/" + file, await this.pdfOf(n, await this.vault.pictures(n.id)));
       await shareFile(this.fs, "Exports/" + file, file);
     } catch (e) {
@@ -532,8 +542,8 @@ class App {
     if (!this.filtered().length || this.exporting) return;
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, [...this.filtered()], this.month() || "Tout");
-      await shareFile(this.fs, res.path, "Export ÉpiFrais");
-      return `Export créé (${megabytes(res.bytes)} Mo) : restaurable depuis Réglages.`;
+      await shareFile(this.fs, res.path, t("Export ÉpiFrais"));
+      return t("Export créé ({mb} Mo) : restaurable depuis Réglages.", { mb: megabytes(res.bytes) });
     });
   }
 
@@ -553,16 +563,16 @@ class App {
     }
   }
   subscribe() {
-    return this.applyPremium(() => this.billing.purchase(), "Merci ! Stockage illimité activé, sans publicité.", "Achat annulé.");
+    return this.applyPremium(() => this.billing.purchase(), t("Merci ! Stockage illimité activé, sans publicité."), t("Achat annulé."));
   }
   restorePurchases() {
-    return this.applyPremium(() => this.billing.restore(), "Abonnement retrouvé : stockage illimité activé.", "Aucun abonnement actif trouvé pour ce compte Apple.");
+    return this.applyPremium(() => this.billing.restore(), t("Abonnement retrouvé : stockage illimité activé."), t("Aucun abonnement actif trouvé pour ce compte Apple."));
   }
   manageSubscription() {
     return this.billing.manage().catch((e) => { this.message = this.failure(e); this.cd.markForCheck(); });
   }
   adChoices() {
-    return this.ads.privacyChoices().catch(() => { this.message = "Choix de confidentialité indisponible pour le moment."; this.cd.markForCheck(); });
+    return this.ads.privacyChoices().catch(() => { this.message = t("Choix de confidentialité indisponible pour le moment."); this.cd.markForCheck(); });
   }
   privacyUrl() { return openUrl(CONFIG.legal.privacy); }
   termsUrl() { return openUrl(CONFIG.legal.terms); }

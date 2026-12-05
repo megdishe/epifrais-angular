@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // Coffre de justificatifs : notes + photos JPEG stockées en fichiers sur l'appareil.
 // Aucune donnée ne quitte l'iPhone. Importable en Node (pilote mémoire) pour les tests.
 import { cats, type Expense } from "./ledger";
@@ -25,7 +26,7 @@ export interface Incoming { expense: Expense; archive?: string; pages: Source[] 
 
 export class QuotaError extends Error {
   constructor(public used: number, public needed: number, public limit: number) {
-    super("Espace de stockage ÉpiFrais insuffisant.");
+    super(t("Espace de stockage ÉpiFrais insuffisant."));
     this.name = "QuotaError";
   }
 }
@@ -53,7 +54,7 @@ export function validateMeta(x: unknown): Expense {
     Number.isSafeInteger(e["gross"]) && (e["gross"] as number) > 0 && (e["gross"] as number) <= 999999999 &&
     Number.isSafeInteger(e["vat"]) && (e["vat"] as number) >= 0 && (e["vat"] as number) <= (e["gross"] as number) &&
     text(e["memo"], 500);
-  if (!ok) throw new Error("Note invalide ou corrompue.");
+  if (!ok) throw new Error(t("Note invalide ou corrompue."));
   return { id: e["id"], day: e["day"], merchant: (e["merchant"] as string).trim(), category: e["category"], gross: e["gross"], vat: e["vat"], memo: e["memo"] } as Expense;
 }
 
@@ -81,8 +82,8 @@ export class Vault {
     const raw = await this.fs.read(INDEX);
     if (raw) {
       let idx: Index;
-      try { idx = JSON.parse(new TextDecoder().decode(raw)); } catch { throw new Error("L’index des justificatifs est illisible. Aucune donnée n’a été modifiée."); }
-      if (!idx || idx.app !== "epifrais" || !Array.isArray(idx.notes)) throw new Error("L’index des justificatifs est illisible. Aucune donnée n’a été modifiée.");
+      try { idx = JSON.parse(new TextDecoder().decode(raw)); } catch { throw new Error(t("L’index des justificatifs est illisible. Aucune donnée n’a été modifiée.")); }
+      if (!idx || idx.app !== "epifrais" || !Array.isArray(idx.notes)) throw new Error(t("L’index des justificatifs est illisible. Aucune donnée n’a été modifiée."));
       this.notes = idx.notes;
     }
     this.loaded = true;
@@ -105,7 +106,7 @@ export class Vault {
       await this.fs.rename(INDEX + ".tmp", INDEX);
     } catch (e) {
       await this.fs.remove(INDEX + ".tmp").catch(() => undefined);
-      throw diskFull(e) ? new Error("Espace insuffisant sur l’iPhone.") : e;
+      throw diskFull(e) ? new Error(t("Espace insuffisant sur l’iPhone.")) : e;
     }
     this.notes = next;
   }
@@ -141,7 +142,7 @@ export class Vault {
       const out: Uint8Array[] = [];
       for (let i = 1; i <= n.pages; i++) {
         const b = await this.fs.read(`${this.dir(n)}/${i}.jpg`);
-        if (!b) throw new Error("Une photo de justificatif est introuvable.");
+        if (!b) throw new Error(t("Une photo de justificatif est introuvable."));
         out.push(b);
       }
       return out;
@@ -154,15 +155,15 @@ export class Vault {
     return this.run(async () => {
       const meta = validateMeta(expense);
       const old = this.notes.find((n) => n.id === meta.id);
-      if (!pages && !old) throw new Error("Ajoutez au moins une photo de justificatif.");
+      if (!pages && !old) throw new Error(t("Ajoutez au moins une photo de justificatif."));
       if (!pages) {
         await this.commit(this.notes.map((n) => (n.id === meta.id ? { ...n, ...meta } : n)));
         return;
       }
-      if (pages.length < 1 || pages.length > MAX_PAGES) throw new Error(`Une note comporte de 1 à ${MAX_PAGES} photos.`);
+      if (pages.length < 1 || pages.length > MAX_PAGES) throw new Error(t("Une note comporte de 1 à {n} photos.", { n: MAX_PAGES }));
       for (const p of pages) {
-        if (!isJpeg(p)) throw new Error("Photo invalide (JPEG attendu).");
-        if (p.length > MAX_PAGE_BYTES) throw new Error("Photo trop volumineuse.");
+        if (!isJpeg(p)) throw new Error(t("Photo invalide (JPEG attendu)."));
+        if (p.length > MAX_PAGE_BYTES) throw new Error(t("Photo trop volumineuse."));
       }
       const bytes = pages.reduce((s, p) => s + p.length, 0);
       await this.room(bytes, old?.bytes ?? 0);
@@ -173,7 +174,7 @@ export class Vault {
         await this.commit([...this.notes.filter((n) => n.id !== meta.id), note]);
       } catch (e) {
         await this.fs.remove(this.dir(note)).catch(() => undefined);
-        throw diskFull(e) ? new Error("Espace insuffisant sur l’iPhone.") : e;
+        throw diskFull(e) ? new Error(t("Espace insuffisant sur l’iPhone.")) : e;
       }
       if (old) await this.fs.remove(this.dir(old)).catch(() => undefined);
     });
@@ -198,7 +199,7 @@ export class Vault {
   /** Place dans l'archive `name` les notes actives dont la date est comprise (incluse) entre `from` et `to`. */
   archive(name: string, from: string, to: string): Promise<number> {
     return this.run(async () => {
-      if (!archiveNameOk(name)) throw new Error("Nom d’archive invalide.");
+      if (!archiveNameOk(name)) throw new Error(t("Nom d’archive invalide."));
       const hit = this.notes.filter((n) => !n.archive && n.day >= from && n.day <= to);
       if (!hit.length) return 0;
       const ids = new Set(hit.map((n) => n.id));
@@ -227,25 +228,25 @@ export class Vault {
   /** Valide tout, vérifie la place, puis intègre. Les fichiers `path` sont déplacés (pas copiés). */
   importMany(items: Incoming[]): Promise<number> {
     return this.run(async () => {
-      if (items.length > MAX_NOTES) throw new Error("Trop de notes dans ce fichier.");
+      if (items.length > MAX_NOTES) throw new Error(t("Trop de notes dans ce fichier."));
       const seen = new Set<string>();
       const prepared: { note: Note; pages: Source[]; sizes: number[] }[] = [];
       for (const it of items) {
         const meta = validateMeta(it.expense);
-        if (seen.has(meta.id)) throw new Error("Fichier invalide : note en double.");
+        if (seen.has(meta.id)) throw new Error(t("Fichier invalide : note en double."));
         seen.add(meta.id);
-        if (it.archive !== undefined && !archiveNameOk(it.archive)) throw new Error("Fichier invalide : nom d’archive.");
-        if (it.pages.length < 1 || it.pages.length > MAX_PAGES) throw new Error("Fichier invalide : nombre de photos.");
+        if (it.archive !== undefined && !archiveNameOk(it.archive)) throw new Error(t("Fichier invalide : nom d’archive."));
+        if (it.pages.length < 1 || it.pages.length > MAX_PAGES) throw new Error(t("Fichier invalide : nombre de photos."));
         const sizes: number[] = [];
         for (const p of it.pages) {
           let head: Uint8Array, size: number;
           if ("bytes" in p) { head = p.bytes; size = p.bytes.length; }
           else {
             const s = await this.fs.size(p.path);
-            if (s == null) throw new Error("Fichier invalide : photo manquante.");
+            if (s == null) throw new Error(t("Fichier invalide : photo manquante."));
             size = s; head = await this.fs.readRange(p.path, 0, 4);
           }
-          if (!isJpeg(head) || size > MAX_PAGE_BYTES) throw new Error("Fichier invalide : photo non conforme.");
+          if (!isJpeg(head) || size > MAX_PAGE_BYTES) throw new Error(t("Fichier invalide : photo non conforme."));
           sizes.push(size);
         }
         const old = this.notes.find((n) => n.id === meta.id);
@@ -268,7 +269,7 @@ export class Vault {
         await this.commit([...this.notes.filter((n) => !seen.has(n.id)), ...prepared.map((p) => p.note)]);
       } catch (e) {
         for (const n of written) await this.fs.remove(this.dir(n)).catch(() => undefined);
-        throw diskFull(e) ? new Error("Espace insuffisant sur l’iPhone.") : e;
+        throw diskFull(e) ? new Error(t("Espace insuffisant sur l’iPhone.")) : e;
       }
       for (const n of replaced) await this.fs.remove(this.dir(n)).catch(() => undefined);
       return prepared.length;

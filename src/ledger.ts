@@ -1,3 +1,4 @@
+import { t, locale } from "./i18n";
 export interface Expense {
   id: string;
   day: string;
@@ -26,11 +27,11 @@ export const icons = [
   "grid",
 ];
 export const euros = (n: number) =>
-  new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(
+  new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR" }).format(
     n / 100,
   );
 export const megabytes = (n: number) =>
-  (n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: n < 1e7 ? 1 : 0 });
+  (n / 1e6).toLocaleString(locale(), { maximumFractionDigits: n < 1e7 ? 1 : 0 });
 export const iso = (d: Date) =>
   [
     d.getFullYear(),
@@ -39,11 +40,11 @@ export const iso = (d: Date) =>
   ].join("-");
 export const monthLabel = (s: string) =>
   s
-    ? new Date(s + "-15T12:00").toLocaleDateString("fr-FR", {
+    ? new Date(s + "-15T12:00").toLocaleDateString(locale(), {
         month: "long",
         year: "numeric",
       })
-    : "Tous les mois";
+    : t("Tous les mois");
 export const dateLabel = (s: string) => s.split("-").reverse().join("/");
 export const cents = (s: string) =>
   /^\d{1,7}([.,]\d{1,2})?$/.test(s.trim())
@@ -99,9 +100,9 @@ export async function report(
     text(title, 13, 49);
   };
   function heading() {
-    head("Relevé de dépenses");
+    head(t("Relevé de dépenses"));
     doc.setFontSize(9);
-    ["Réf.", "Date", "Fournisseur / catégorie", "HT", "TVA", "TTC"].forEach(
+    [t("Réf."), t("Date"), t("Fournisseur / catégorie"), t("HT"), t("TVA"), t("TTC")].forEach(
       (s, i) => text(s, [13, 23, 48, 148, 171, 197][i], 61, i > 2),
     );
   }
@@ -121,7 +122,7 @@ export async function report(
     const nameLines = doc.splitTextToSize(r.merchant, 72) as string[];
     doc.text(nameLines, 48, y);
     const h = nameLines.length * 4;
-    text(r.category, 48, y + h);
+    text(t(r.category), 48, y + h);
     text(amount(r.gross - r.vat), 148, y, true);
     text(amount(r.vat), 171, y, true);
     text(amount(r.gross), 197, y, true);
@@ -135,7 +136,7 @@ export async function report(
     y = 71;
   }
   doc.setFontSize(10);
-  text("TOTAL", 13, y);
+  text(t("TOTAL"), 13, y);
   text(amount(g - v), 148, y, true);
   text(amount(v), 171, y, true);
   text(amount(g), 197, y, true);
@@ -143,7 +144,7 @@ export async function report(
     const photos = await photosOf(r.id);
     for (const [j, img] of photos.entries()) {
       doc.addPage();
-      head("Justificatif " + (i + 1) + " · " + (j + 1) + "/" + photos.length);
+      head(t("Justificatif") + " " + (i + 1) + " · " + (j + 1) + "/" + photos.length);
       doc.setFontSize(10);
       const details = doc.splitTextToSize(
         r.merchant +
@@ -171,7 +172,7 @@ export async function report(
   for (let i = 1; i <= doc.getNumberOfPages(); i++) {
     doc.setPage(i);
     doc.setFontSize(8);
-    text("Page " + i + " / " + doc.getNumberOfPages(), 197, 290, true);
+    text(t("Page") + " " + i + " / " + doc.getNumberOfPages(), 197, 290, true);
   }
   return {
     name: "EpiFrais-" + title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") + ".pdf",
@@ -186,8 +187,8 @@ export function csv(list: Expense[]): string {
     return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   };
   const num = (n: number) => (n / 100).toFixed(2).replace(".", ",");
-  const rows = list.map((r) => [dateLabel(r.day), r.merchant, r.category, num(r.gross - r.vat), num(r.vat), num(r.gross), r.memo].map(cell).join(";"));
-  return "\uFEFF" + ["Date;Fournisseur;Catégorie;HT;TVA;TTC;Objet", ...rows].join("\r\n") + "\r\n";
+  const rows = list.map((r) => [dateLabel(r.day), r.merchant, t(r.category), num(r.gross - r.vat), num(r.vat), num(r.gross), r.memo].map(cell).join(";"));
+  return "\uFEFF" + [[t("Date"), t("Fournisseur"), t("Catégorie"), t("HT"), t("TVA"), t("TTC"), t("Objet")].join(";"), ...rows].join("\r\n") + "\r\n";
 }
 
 /** PDF d'UNE note de frais : le détail de la dépense, puis une page par photo de justificatif. */
@@ -202,12 +203,12 @@ export async function expensePdf(e: Expense, photos: string[], appName = "ÉpiFr
   const W = 210, H = 297, M = 12, HEAD = 20, FOOT = 14;
   doc.setProperties({
     title: `${e.merchant || "Justificatif"} · ${dateLabel(e.day)} · ${euros(e.gross)}`.replace(/[\u202f\u00a0]/g, " "),
-    subject: `${e.category} · TTC ${euros(e.gross)} · TVA ${euros(e.vat)}`.replace(/[\u202f\u00a0]/g, " "),
+    subject: `${t(e.category)} · ${t("TTC")} ${euros(e.gross)} · ${t("TVA")} ${euros(e.vat)}`.replace(/[\u202f\u00a0]/g, " "),
     creator: appName,
     keywords: [e.category, e.day].join(", "),
   });
-  const left = [e.merchant || "—", `${dateLabel(e.day)} · ${e.category}`];
-  const right = ["HT " + euros(e.gross - e.vat), "TVA " + euros(e.vat) + "  ·  TTC " + euros(e.gross)];
+  const left = [e.merchant || "—", `${dateLabel(e.day)} · ${t(e.category)}`];
+  const right = [t("HT") + " " + euros(e.gross - e.vat), "TVA " + euros(e.vat) + "  ·  TTC " + euros(e.gross)];
   const n = Math.max(1, photos.length);
   for (let i = 0; i < n; i++) {
     if (i) doc.addPage();
@@ -219,7 +220,7 @@ export async function expensePdf(e: Expense, photos: string[], appName = "ÉpiFr
     doc.setFont("helvetica", "bold").setFontSize(11).setTextColor(27, 52, 44);
     doc.text(txt(euros(e.gross)), W - M, 12, { align: "right" });
     doc.setFont("helvetica", "normal").setFontSize(9).setTextColor(83, 101, 88);
-    doc.text(txt(right[0] + "  ·  TVA " + euros(e.vat)), W - M, 17, { align: "right" });
+    doc.text(txt(right[0] + "  ·  " + t("TVA") + " " + euros(e.vat)), W - M, 17, { align: "right" });
     doc.setDrawColor(203, 210, 196).setLineWidth(0.3).line(M, HEAD, W - M, HEAD);
     // justificatif
     const img = photos[i];

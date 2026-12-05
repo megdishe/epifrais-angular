@@ -1,16 +1,15 @@
 <div class="shell">
   <aside>
     <div class="brand">
-      <img class="logo" src="icon.png" alt="">ÉpiFrais
-    </div>
-    <nav aria-label="Navigation principale">
+      <img class="logo" src="icon.png" alt="">{{ t('ÉpiFrais') }} </div>
+    <nav [attr.aria-label]="t('Navigation principale')">
       @for (
         n of [
-          ["overview", "grid", "Accueil"],
-          ["expenses", "receipt", "Dépenses"],
-          ["exports", "download", "Exports"],
-          ["archives", "folder", "Archives"],
-          ["settings", "user", "Réglages"],
+          ["overview", "grid", t("Accueil")],
+          ["expenses", "receipt", t("Dépenses")],
+          ["exports", "download", t("Exports")],
+          ["archives", "folder", t("Archives")],
+          ["settings", "user", t("Réglages")],
         ];
         track n[0]
       ) {
@@ -19,14 +18,14 @@
         </button>
       }
     </nav>
-    <div class="sidefoot"><ico name="shield" /> Données sur cet iPhone</div>
+    <div class="sidefoot"><ico name="shield" /> {{ t('Données sur cet iPhone') }}</div>
   </aside>
   <div class="workspace">
     <header>
       <span class="crumb"
-        ><ico name="folder" /> Mon espace <i>/</i> <b>{{ label }}</b></span
-      ><span class="mobilebrand"><img class="logo" src="icon.png" alt=""> ÉpiFrais</span
-      ><span class="plan">{{ premium ? "Illimité" : "Gratuit" }}</span>
+        ><ico name="folder" /> {{ t('Mon espace') }} <i>/</i> <b>{{ label }}</b></span
+      ><span class="mobilebrand"><img class="logo" src="icon.png" alt=""> {{ t('ÉpiFrais') }}</span
+      ><span class="plan">{{ premium ? t("Illimité") : t("Gratuit") }}</span>
     </header>
     <main>
       <div class="titlebar">
@@ -34,10 +33,10 @@
         @if (view === "overview" || view === "expenses" || view === "exports") {
           <label class="period"
             ><ico name="calendar" /><select
-              aria-label="Période"
+              [attr.aria-label]="t('Période')"
               [(ngModel)]="month"
             >
-              <option value="">Toutes les dates</option>
+              <option value="">{{ t('Toutes les dates') }}</option>
               @for (y of allYears(); track y) {
                 <option [value]="y">Année {{ y }}</option>
               }
@@ -57,28 +56,24 @@
       @if (overQuota) {
         <section class="panel pad devicealert" role="alert">
           <p>
-            Votre espace dépasse la limite gratuite de 500 Mo
-            ({{ megabytes(usage.bytes) }} Mo). Vos données sont conservées et
-            exportables, mais vous ne pouvez plus en ajouter tant que vous
-            n’avez pas libéré de la place ou repris l’abonnement.
+            {{ t("Votre espace dépasse la limite gratuite de 500 Mo ({mb} Mo). Vos données sont conservées et exportables, mais vous ne pouvez plus en ajouter tant que vous n’avez pas libéré de la place ou repris l’abonnement.", { mb: megabytes(usage.bytes) }) }}
           </p>
-          <button (click)="nav('archives')">Archiver et exporter <ico name="arr" /></button>
+          <button (click)="nav('archives')">{{ t('Archiver et exporter') }} <ico name="arr" /></button>
         </section>
       } @else if (!premium && usage.bytes > 0.8 * freeLimit) {
         <section class="panel pad devicealert" role="status">
-          <p>Espace gratuit utilisé à {{ meter }} % ({{ megabytes(usage.bytes) }} Mo sur 500 Mo).</p>
-          <button (click)="nav('archives')">Archiver et exporter <ico name="arr" /></button>
+          <p>{{ t("Espace gratuit utilisé à {pct} % ({mb} Mo sur 500 Mo).", { pct: meter, mb: megabytes(usage.bytes) }) }}</p>
+          <button (click)="nav('archives')">{{ t('Archiver et exporter') }} <ico name="arr" /></button>
         </section>
       }
       @if (view === "overview") {
         <section class="hero">
           <div class="herotext">
-            <div class="eyebrow"><span class="dot"></span> CAPTURE OCR</div>
-            <h2>Scanner un<br /><em>justificatif.</em></h2>
-            <p>Photographiez votre reçu pour préremplir une note de frais.</p>
+            <div class="eyebrow"><span class="dot"></span> {{ t('CAPTURE OCR') }}</div>
+            <h2>{{ t('Scanner un') }}<br /><em>{{ t('justificatif.') }}</em></h2>
+            <p>{{ t('Photographiez votre reçu pour préremplir une note de frais.') }}</p>
             <button class="lime" (click)="entry()">
-              <ico name="scan" /> Scanner un reçu
-            </button>
+              <ico name="scan" /> {{ t('Scanner un reçu') }} </button>
           </div>
           <div class="illustration" aria-hidden="true">
             <div class="orbit o1"></div>
@@ -86,12 +81,12 @@
             <div class="sheet back"></div>
             <div class="sheet ticket">
               <div class="ticketbrand">é.</div>
-              <strong>JUSTIFICATIF</strong>
+              <strong>{{ t('JUSTIFICATIF') }}</strong>
               <div class="dashes"></div>
               <div class="line"></div>
               <div class="line short"></div>
-              <div class="ticketrow"><b>TVA</b><i></i></div>
-              <div class="ticketrow"><b>TTC</b><i></i></div>
+              <div class="ticketrow"><b>{{ t('TVA') }}</b><i></i></div>
+              <div class="ticketrow"><b>{{ t('TTC') }}</b><i></i></div>
               <div class="barcode"></div>
             </div>
             <div class="scanline"></div>
@@ -101,7 +96,7 @@
         <div class="metrics">
           @for (
             k of [
-              ["wallet", "Dépenses TTC", euros(total)],
+              ["wallet", t("Dépenses TTC"), euros(total)],
               ["layers", "TVA facturée", euros(vat)],
               ["receipt", "Notes de frais", filtered().length.toString()],
             ];
@@ -120,21 +115,20 @@
       @if (view === "expenses" || view === "exports") {
         <div class="filters">
           <label
-            >Catégorie<select [(ngModel)]="cat">
-              <option value="">Toutes les catégories</option>
+            >{{ t('Catégorie') }}<select [(ngModel)]="cat">
+              <option value="">{{ t('Toutes les catégories') }}</option>
               @for (c of cats; track c) {
-                <option>{{ c }}</option>
+                <option [value]="c">{{ t(c) }}</option>
               }
             </select></label
           >
           @if (view === "expenses") {
             <label
-              >Rechercher<input
+              >{{ t('Rechercher') }}<input
                 [(ngModel)]="search"
-                placeholder="Fournisseur ou objet" /></label
+                [attr.placeholder]="t('Fournisseur ou objet')" /></label
             ><button class="primary" (click)="entry()">
-              <ico name="plus" /> Ajouter une dépense
-            </button>
+              <ico name="plus" /> {{ t('Ajouter une dépense') }} </button>
           }
         </div>
       }
@@ -143,29 +137,28 @@
           <div class="panelhead">
             <h3>
               {{
-                view === "overview" ? "Dépenses récentes" : "Liste des dépenses"
+                view === "overview" ? t("Dépenses récentes") : t("Liste des dépenses")
               }}
             </h3>
             @if (view === "overview") {
-              <button class="textbtn" (click)="nav('expenses')">
-                Tout voir <ico name="arr" />
+              <button class="textbtn" (click)="nav('expenses')"> {{ t('Tout voir') }} <ico name="arr" />
               </button>
             }
           </div>
           @if (loading) {
-            <p class="empty">Chargement…</p>
+            <p class="empty">{{ t('Chargement…') }}</p>
           } @else if (!filtered().length) {
             <div class="empty">
               <span class="emptyicon"><ico name="receipt" /></span
               ><strong>{{
                 rows().length
-                  ? "Aucune dépense pour ces filtres"
-                  : "Aucune dépense enregistrée"
+                  ? t("Aucune dépense pour ces filtres")
+                  : t("Aucune dépense enregistrée")
               }}</strong
               ><span>{{
                 rows().length
-                  ? "Modifiez la période ou la catégorie."
-                  : "Vos notes apparaîtront ici après le premier scan."
+                  ? t("Modifiez la période ou la catégorie.")
+                  : t("Vos notes apparaîtront ici après le premier scan.")
               }}</span>
             </div>
           } @else {
@@ -179,7 +172,7 @@
                 ><span
                   ><b>{{ r.merchant }}</b
                   ><small
-                    >{{ dateLabel(r.day) }} · {{ r.category }}</small
+                    >{{ dateLabel(r.day) }} · {{ t(r.category) }}</small
                   ></span
                 ><strong>{{ euros(r.gross) }}</strong>
               </button>
@@ -189,10 +182,10 @@
       }
       @if (view === "overview" && counts.length) {
         <section class="panel">
-          <div class="panelhead"><h3>Par catégorie</h3></div>
+          <div class="panelhead"><h3>{{ t('Par catégorie') }}</h3></div>
           @for (c of counts; track c.name) {
             <button class="row" (click)="nav('expenses'); cat.set(c.name)">
-              <ico [name]="c.icon" /><span>{{ c.name }}</span
+              <ico [name]="c.icon" /><span>{{ t(c.name) }}</span
               ><strong>{{ euros(c.sum) }}</strong>
             </button>
           }
@@ -201,67 +194,53 @@
       @if (view === "exports") {
         <section class="panel pad">
           <span class="emptyicon"><ico name="file" /></span>
-          <h3>Notes de frais de la période</h3>
-          <p>
-            Choisissez un mois ou une année avec le sélecteur de période en haut.
-            Chaque note devient un PDF (détail + justificatifs), nommé avec la date,
-            la catégorie et le montant arrondi à l’euro en lettres, par exemple
-            <code>2026-03-12_Restauration_treize-euros.pdf</code>. Le tout est
-            rangé dans un seul ZIP.
-          </p>
+          <h3>{{ t('Notes de frais de la période') }}</h3>
+          <p> {{ t('Choisissez un mois ou une année avec le sélecteur de période en haut. Chaque note devient un PDF (le justificatif, avec un en-tête et un pied de page), nommé avec la date, la catégorie et le montant arrondi à l’euro, par exemple') }} <code>{{ t('2026-03-12_Restauration_treize-euros.pdf') }}</code>{{ t('. Le tout est rangé dans un seul ZIP.') }} </p>
           <dl>
-            <div><dt>Notes sélectionnées</dt><dd>{{ filtered().length }}</dd></div>
-            <div><dt>Total hors taxes</dt><dd>{{ euros(total - vat) }}</dd></div>
-            <div><dt>TVA facturée</dt><dd>{{ euros(vat) }}</dd></div>
-            <div><dt>Total TTC</dt><dd>{{ euros(total) }}</dd></div>
+            <div><dt>{{ t('Notes sélectionnées') }}</dt><dd>{{ filtered().length }}</dd></div>
+            <div><dt>{{ t('Total hors taxes') }}</dt><dd>{{ euros(total - vat) }}</dd></div>
+            <div><dt>{{ t('TVA facturée') }}</dt><dd>{{ euros(vat) }}</dd></div>
+            <div><dt>{{ t('Total TTC') }}</dt><dd>{{ euros(total) }}</dd></div>
           </dl>
           <div class="actions">
             <button class="primary" [disabled]="!filtered().length || exporting || storageBusy" (click)="pdfZip()">
-              <ico name="download" /> ZIP de PDF (un par note)
-            </button>
+              <ico name="download" /> {{ t('ZIP de PDF (un par note)') }} </button>
           </div>
-          <p>Autres formats pour cette période :</p>
+          <p>{{ t('Autres formats pour cette période :') }}</p>
           <div class="actions">
-            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="pdf()">{{ exporting ? "Génération…" : "Relevé récapitulatif (1 PDF)" }}</button>
-            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="csvFile()">Tableur (CSV)</button>
-            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="zipPeriod()">Sauvegarde restaurable (ZIP)</button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="pdf()">{{ exporting ? t("Génération…") : t("Relevé récapitulatif (1 PDF)") }}</button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="csvFile()">{{ t('Tableur (CSV)') }}</button>
+            <button [disabled]="!filtered().length || exporting || storageBusy" (click)="zipPeriod()">{{ t('Sauvegarde restaurable (ZIP)') }}</button>
           </div>
         </section>
       }
       @if (view === "archives") {
         <section class="panel pad">
-          <h3>Votre espace</h3>
+          <h3>{{ t('Votre espace') }}</h3>
           <p>
-            {{ usage.notes }} dépense(s) actives · {{ usage.archived }} archivée(s) ·
-            {{ megabytes(usage.bytes) }} Mo utilisés
-            @if (premium) { (illimité, dans la limite de la place libre de l’iPhone) } @else { sur 500 Mo }
+            {{ t("{n} dépense(s) actives · {a} archivée(s) · {mb} Mo utilisés", { n: usage.notes, a: usage.archived, mb: megabytes(usage.bytes) }) }}
+            {{ premium ? t("(illimité, dans la limite de la place libre de l’iPhone)") : t("sur 500 Mo") }}
           </p>
           @if (!premium) {
-            <div class="meter" role="img" [attr.aria-label]="'Espace utilisé : ' + meter + ' %'"><i [style.width.%]="meter"></i></div>
+            <div class="meter" role="img" [attr.aria-label]="t('Espace utilisé : {pct} %', { pct: meter })"><i [style.width.%]="meter"></i></div>
           }
-          <p>
-            Archiver range d’anciennes dépenses hors de votre carnet sans les
-            supprimer. Pour libérer de l’espace : exportez l’archive, vérifiez
-            que le fichier est enregistré (Fichiers, iCloud Drive), puis
-            supprimez l’archive. Vous pourrez la restaurer à tout moment.
-          </p>
+          <p> {{ t('Archiver range d’anciennes dépenses hors de votre carnet sans les supprimer. Pour libérer de l’espace : exportez l’archive, vérifiez que le fichier est enregistré (Fichiers, iCloud Drive), puis supprimez l’archive. Vous pourrez la restaurer à tout moment.') }} </p>
           <div class="actions">
-            <label>Archiver l’année
-              <select [(ngModel)]="yearToArchive">
-                <option value="">Choisir…</option>
+            <label>{{ t('Archiver l’année') }} <select [(ngModel)]="yearToArchive">
+                <option value="">{{ t('Choisir…') }}</option>
                 @for (y of years; track y) { <option [value]="y">{{ y }}</option> }
               </select>
             </label>
-            <button class="primary" [disabled]="!yearToArchive || storageBusy" (click)="archiveYear()">Archiver</button>
+            <button class="primary" [disabled]="!yearToArchive || storageBusy" (click)="archiveYear()">{{ t('Archiver') }}</button>
           </div>
         </section>
         <section class="panel">
-          <div class="panelhead"><h3>Archives</h3></div>
+          <div class="panelhead"><h3>{{ t('Archives') }}</h3></div>
           @if (!archives.length) {
             <div class="empty">
               <span class="emptyicon"><ico name="folder" /></span>
-              <strong>Aucune archive</strong>
-              <span>Archivez une année pour la ranger et pouvoir l’exporter.</span>
+              <strong>{{ t('Aucune archive') }}</strong>
+              <span>{{ t('Archivez une année pour la ranger et pouvoir l’exporter.') }}</span>
             </div>
           }
           @for (a of archives; track a.name) {
@@ -271,21 +250,21 @@
                 <small>{{ a.notes }} dépense(s) · {{ megabytes(a.bytes) }} Mo · {{ dateLabel(a.from) }} – {{ dateLabel(a.to) }}</small>
               </div>
               <div class="actions">
-                <button (click)="showArchive(a.name)">Voir</button>
-                <button class="primary" [disabled]="storageBusy" (click)="exportArchive(a.name)">Exporter (ZIP)</button>
-                <button [disabled]="storageBusy" (click)="unarchive(a.name)">Désarchiver</button>
-                <button class="danger" [disabled]="storageBusy" (click)="confirmDelete = confirmDelete === a.name ? '' : a.name">Supprimer</button>
+                <button (click)="showArchive(a.name)">{{ t('Voir') }}</button>
+                <button class="primary" [disabled]="storageBusy" (click)="exportArchive(a.name)">{{ t('Exporter (ZIP)') }}</button>
+                <button [disabled]="storageBusy" (click)="unarchive(a.name)">{{ t('Désarchiver') }}</button>
+                <button class="danger" [disabled]="storageBusy" (click)="confirmDelete = confirmDelete === a.name ? '' : a.name">{{ t('Supprimer') }}</button>
               </div>
               @if (confirmDelete === a.name) {
                 <p role="alert">
                   @if (exported.has(a.name)) {
-                    Export créé pendant cette session. Vérifiez qu’il est bien enregistré dans Fichiers ou iCloud Drive avant de continuer.
+                    {{ t("Export créé pendant cette session. Vérifiez qu’il est bien enregistré dans Fichiers ou iCloud Drive avant de continuer.") }}
                   } @else {
-                    Aucun export n’a été fait pour cette archive. Sans export, la suppression est définitive.
+                    {{ t("Aucun export n’a été fait pour cette archive. Sans export, la suppression est définitive.") }}
                   }
-                  Les {{ a.notes }} dépense(s) et leurs photos seront effacées de l’iPhone.
+                  {{ t("Les {n} dépense(s) et leurs photos seront effacées de l’iPhone.", { n: a.notes }) }}
                 </p>
-                <button class="danger" [disabled]="storageBusy" (click)="deleteArchive(a.name)">Supprimer définitivement</button>
+                <button class="danger" [disabled]="storageBusy" (click)="deleteArchive(a.name)">{{ t('Supprimer définitivement') }}</button>
               }
             </div>
           }
@@ -294,12 +273,12 @@
           <section class="panel">
             <div class="panelhead">
               <h3>Archive « {{ openArchive }} »</h3>
-              <button class="textbtn" (click)="openArchive = ''">Fermer</button>
+              <button class="textbtn" (click)="openArchive = ''">{{ t('Fermer') }}</button>
             </div>
             @for (r of archiveRows; track r.id) {
               <button class="row" (click)="entry(r)">
                 <span class="metricicon"><ico [name]="icons[cats.indexOf(r.category)]" /></span
-                ><span><b>{{ r.merchant }}</b><small>{{ dateLabel(r.day) }} · {{ r.category }}</small></span
+                ><span><b>{{ r.merchant }}</b><small>{{ dateLabel(r.day) }} · {{ t(r.category) }}</small></span
                 ><strong>{{ euros(r.gross) }}</strong>
               </button>
             }
@@ -308,76 +287,72 @@
       }
       @if (view === "settings") {
         <section class="panel pad">
-          <h3>Stockage sur cet iPhone</h3>
-          <p>
-            Vos dépenses et vos photos restent dans l’espace d’ÉpiFrais sur
-            l’iPhone ; aucune n’est envoyée à un serveur. Elles apparaissent dans
-            l’app Fichiers (Sur mon iPhone &gt; ÉpiFrais). Si vous perdez
-            l’iPhone sans sauvegarde, elles sont perdues : exportez régulièrement.
-          </p>
-          <p>{{ usage.notes + usage.archived }} dépense(s) · {{ megabytes(usage.bytes) }} Mo</p>
-          @if (!premium) {
-            <div class="meter" role="img" [attr.aria-label]="'Espace utilisé : ' + meter + ' %'"><i [style.width.%]="meter"></i></div>
-            <p>Formule gratuite : 500 Mo, avec publicité.</p>
-          } @else {
-            <p>Formule illimitée : stockage limité seulement par la place libre de l’iPhone, sans publicité.</p>
-          }
+          <h3>{{ t('Langue') }}</h3>
           <div class="actions">
-            <button class="primary" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="exportEverything()">Tout exporter (ZIP)</button>
-            <label class="filebtn">
-              Restaurer depuis un export
-              <input type="file" accept=".zip,.json,application/zip,application/json" [disabled]="storageBusy" (change)="restore($event)" />
-            </label>
+            <button [class.primary]="lang() === 'fr'" (click)="setLang('fr')">Français</button>
+            <button [class.primary]="lang() === 'en'" (click)="setLang('en')">English</button>
           </div>
-          <p>
-            La restauration accepte les exports ZIP d’ÉpiFrais et les anciennes
-            sauvegardes .json de la version web. Une dépense déjà présente est
-            remplacée par celle du fichier.
-          </p>
+          <label>{{ t('Nom des PDF : montant') }}
+            <select [ngModel]="nameStyle()" (ngModelChange)="setNameStyle($event)">
+              <option value="letters">{{ t('En lettres (douze-euros)') }}</option>
+              <option value="digits">{{ t('En chiffres (12EUR)') }}</option>
+            </select></label>
         </section>
         <section class="panel pad">
-          <h3>{{ premium ? "Abonnement actif" : "Stockage illimité" }}</h3>
+          <h3>{{ t('Stockage sur cet iPhone') }}</h3>
+          <p> {{ t('Vos dépenses et vos photos restent dans l’espace d’ÉpiFrais sur l’iPhone ; aucune n’est envoyée à un serveur. Elles apparaissent dans l’app Fichiers (Sur mon iPhone > ÉpiFrais). Si vous perdez l’iPhone sans sauvegarde, elles sont perdues : exportez régulièrement.') }} </p>
+          <p>{{ t("{n} dépense(s) · {mb} Mo", { n: usage.notes + usage.archived, mb: megabytes(usage.bytes) }) }}</p>
+          @if (!premium) {
+            <div class="meter" role="img" [attr.aria-label]="t('Espace utilisé : {pct} %', { pct: meter })"><i [style.width.%]="meter"></i></div>
+            <p>{{ t('Formule gratuite : 500 Mo, avec publicité.') }}</p>
+          } @else {
+            <p>{{ t('Formule illimitée : stockage limité seulement par la place libre de l’iPhone, sans publicité.') }}</p>
+          }
+          <div class="actions">
+            <button class="primary" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="exportEverything()">{{ t('Tout exporter (ZIP)') }}</button>
+            <label class="filebtn"> {{ t('Restaurer depuis un export') }} <input type="file" accept=".zip,.json,application/zip,application/json" [disabled]="storageBusy" (change)="restore($event)" />
+            </label>
+          </div>
+          <p> {{ t('La restauration accepte les exports ZIP d’ÉpiFrais et les anciennes sauvegardes .json de la version web. Une dépense déjà présente est remplacée par celle du fichier.') }} </p>
+        </section>
+        <section class="panel pad">
+          <h3>{{ premium ? t("Abonnement actif") : t("Stockage illimité") }}</h3>
           @if (premium) {
-            <p>Merci. Votre abonnement supprime la limite de 500 Mo et les publicités.</p>
-            @if (native) { <button [disabled]="storageBusy" (click)="manageSubscription()">Gérer l’abonnement</button> }
+            <p>{{ t('Merci. Votre abonnement supprime la limite de 500 Mo et les publicités.') }}</p>
+            @if (native) { <button [disabled]="storageBusy" (click)="manageSubscription()">{{ t('Gérer l’abonnement') }}</button> }
           } @else {
             <p>
-              L’abonnement annuel{{ price ? " (" + price + " par an)" : "" }} supprime
-              la limite de 500 Mo (jusqu’à la place libre de l’iPhone) et les
-              publicités. Il se renouvelle automatiquement et se résilie à tout
-              moment dans les réglages de votre compte Apple. Si vous résiliez,
-              vos données sont conservées ; seul l’ajout au-delà de 500 Mo est
-              bloqué.
+              {{ t("L’abonnement annuel{price} supprime la limite de 500 Mo (jusqu’à la place libre de l’iPhone) et les publicités. Il se renouvelle automatiquement et se résilie à tout moment dans les réglages de votre compte Apple. Si vous résiliez, vos données sont conservées ; seul l’ajout au-delà de 500 Mo est bloqué.", { price: price ? " (" + price + " " + t("par an") + ")" : "" }) }}
             </p>
             @if (native) {
               <div class="actions">
-                <button class="primary" [disabled]="storageBusy" (click)="subscribe()">S’abonner</button>
-                <button [disabled]="storageBusy" (click)="restorePurchases()">Restaurer mes achats</button>
+                <button class="primary" [disabled]="storageBusy" (click)="subscribe()">{{ t('S’abonner') }}</button>
+                <button [disabled]="storageBusy" (click)="restorePurchases()">{{ t('Restaurer mes achats') }}</button>
               </div>
             } @else {
-              <p>L’abonnement est disponible dans l’application iPhone.</p>
+              <p>{{ t('L’abonnement est disponible dans l’application iPhone.') }}</p>
             }
           }
         </section>
         <section class="panel pad">
-          <h3>Confidentialité et mentions</h3>
+          <h3>{{ t('Confidentialité et mentions') }}</h3>
           <div class="actions">
-            <button (click)="privacyUrl()">Politique de confidentialité</button>
-            <button (click)="termsUrl()">Conditions d’utilisation</button>
-            @if (native && !premium) { <button (click)="adChoices()">Choix publicitaires</button> }
+            <button (click)="privacyUrl()">{{ t('Politique de confidentialité') }}</button>
+            <button (click)="termsUrl()">{{ t('Conditions d’utilisation') }}</button>
+            @if (native && !premium) { <button (click)="adChoices()">{{ t('Choix publicitaires') }}</button> }
           </div>
         </section>
         <section class="panel pad">
-          <h3>Zone sensible</h3>
-          <button [disabled]="storageBusy" (click)="confirmExports = !confirmExports">Vider le dossier Exports</button>
+          <h3>{{ t('Zone sensible') }}</h3>
+          <button [disabled]="storageBusy" (click)="confirmExports = !confirmExports">{{ t('Vider le dossier Exports') }}</button>
           @if (confirmExports) {
-            <p role="alert">Supprime les fichiers d’export créés par l’app. Ceux que vous avez déjà enregistrés ailleurs ne sont pas touchés ; les autres seraient perdus.</p>
-            <button class="danger" [disabled]="storageBusy" (click)="clearExports()">Confirmer</button>
+            <p role="alert">{{ t('Supprime les fichiers d’export créés par l’app. Ceux que vous avez déjà enregistrés ailleurs ne sont pas touchés ; les autres seraient perdus.') }}</p>
+            <button class="danger" [disabled]="storageBusy" (click)="clearExports()">{{ t('Confirmer') }}</button>
           }
-          <button class="danger" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="confirmWipe = !confirmWipe">Effacer toutes mes données</button>
+          <button class="danger" [disabled]="storageBusy || !(usage.notes + usage.archived)" (click)="confirmWipe = !confirmWipe">{{ t('Effacer toutes mes données') }}</button>
           @if (confirmWipe) {
-            <p role="alert">Toutes les dépenses, archives et photos seront effacées de l’iPhone. Faites d’abord un export.</p>
-            <button class="danger" [disabled]="storageBusy" (click)="wipeDevice()">Confirmer l’effacement</button>
+            <p role="alert">{{ t('Toutes les dépenses, archives et photos seront effacées de l’iPhone. Faites d’abord un export.') }}</p>
+            <button class="danger" [disabled]="storageBusy" (click)="wipeDevice()">{{ t('Confirmer l’effacement') }}</button>
           }
         </section>
       }
@@ -388,16 +363,16 @@
   <div class="overlay">
     <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" class="modal">
       <div class="panelhead">
-        <h3 id="modalTitle">Note de frais</h3>
-        <button class="square" (click)="close()" aria-label="Fermer"><ico name="close" /></button>
+        <h3 id="modalTitle">{{ t('Note de frais') }}</h3>
+        <button class="square" (click)="close()" [attr.aria-label]="t('Fermer')"><ico name="close" /></button>
       </div>
         <form ngNativeValidate (ngSubmit)="save()">
           <div class="actions">
             @if (canScan) {
-              <button type="button" class="filebtn" [disabled]="scanBusy || busy" (click)="scan()"><ico name="camera" /> Scanner</button>
+              <button type="button" class="filebtn" [disabled]="scanBusy || busy" (click)="scan()"><ico name="camera" /> {{ t('Scanner') }}</button>
             } @else {
             <label class="filebtn"
-              ><ico name="camera" /> Photographier<input
+              ><ico name="camera" /> {{ t('Photographier') }}<input
                 type="file"
                 accept="image/*"
                 capture="environment"
@@ -405,7 +380,7 @@
                 (change)="files($event)" /></label>
             }
             <label class="filebtn"
-              ><ico name="upload" /> Importer<input
+              ><ico name="upload" /> {{ t('Importer') }}<input
                 type="file"
                 accept="image/*"
                 multiple
@@ -419,13 +394,13 @@
                 <button type="button" (click)="large = img">
                   <img
                     [src]="img"
-                    [alt]="'Justificatif ' + ($index + 1)"
+                    [alt]="t('Justificatif {n}', { n: $index + 1 })"
                   /></button
                 ><button
                   type="button"
                   [disabled]="scanBusy || busy"
                   (click)="dropImage($index)"
-                  aria-label="Retirer la page"
+                  [attr.aria-label]="t('Retirer la page')"
                 >
                   ×
                 </button>
@@ -435,61 +410,54 @@
           <p role="status">
             {{
               scanText ||
-                "Ajoutez le ticket pour lancer la lecture automatique."
+                t("Ajoutez le ticket pour lancer la lecture automatique.")
             }}
           </p>
-          <label>Fournisseur<input [formField]="fields.merchant" /></label>
+          <label>{{ t('Fournisseur') }}<input [formField]="fields.merchant" /></label>
           <div class="pair">
-            <label>Date<input type="date" [formField]="fields.day" /></label
+            <label>{{ t('Date') }}<input type="date" [formField]="fields.day" /></label
             ><label
-              >Catégorie<select [formField]="fields.category">
-                <option value="">À préciser</option>
+              >{{ t('Catégorie') }}<select [formField]="fields.category">
+                <option value="">{{ t('À préciser') }}</option>
                 @for (c of cats; track c) {
-                  <option>{{ c }}</option>
+                  <option [value]="c">{{ t(c) }}</option>
                 }
               </select></label
             >
           </div>
           <div class="pair">
             <label
-              >Montant TTC (€)<input
+              >{{ t('Montant TTC (€)') }}<input
                 [formField]="fields.gross"
                 inputmode="decimal"
                 placeholder="0,00" /></label
             ><label
-              >TVA facturée (€)<input
+              >{{ t('TVA facturée (€)') }}<input
                 [formField]="fields.vat"
                 inputmode="decimal"
                 placeholder="0,00"
             /></label>
           </div>
           <label
-            >Objet professionnel<input
+            >{{ t('Objet professionnel') }}<input
               [formField]="fields.memo"
-              placeholder="Facultatif"
+              [attr.placeholder]="t('Facultatif')"
           /></label>
-          <p>
-            Pour plusieurs taux, saisissez la TVA totale figurant sur le ticket.
-          </p>
+          <p> {{ t('Pour plusieurs taux, saisissez la TVA totale figurant sur le ticket.') }} </p>
           @if (err) {
             <p class="error" role="alert">{{ err }}</p>
           }
           <button class="primary full" [disabled]="scanBusy || busy">
-            {{ busy ? "Enregistrement…" : "Enregistrer la dépense" }}
+            {{ busy ? t("Enregistrement…") : t("Enregistrer la dépense") }}
           </button>
           @if (editing) {
             <button type="button" class="full" [disabled]="scanBusy || busy" (click)="pdfOne()">
-              <ico name="download" /> Exporter cette note en PDF
-            </button>
+              <ico name="download" /> {{ t('Exporter cette note en PDF') }} </button>
             @if (confirmRemove) {
-              <p role="alert">Cette dépense et ses justificatifs seront effacés de cet appareil.</p>
-              <button type="button" class="danger full" [disabled]="busy" (click)="remove()">
-                Confirmer la suppression
-              </button>
+              <p role="alert">{{ t('Cette dépense et ses justificatifs seront effacés de cet appareil.') }}</p>
+              <button type="button" class="danger full" [disabled]="busy" (click)="remove()"> {{ t('Confirmer la suppression') }} </button>
             } @else {
-              <button type="button" class="danger full" [disabled]="scanBusy || busy" (click)="confirmRemove = true">
-                Supprimer cette dépense
-              </button>
+              <button type="button" class="danger full" [disabled]="scanBusy || busy" (click)="confirmRemove = true"> {{ t('Supprimer cette dépense') }} </button>
             }
           }
         </form>
@@ -498,7 +466,7 @@
 }
 @if (large) {
   <div class="overlay zoom" (click)="large = ''">
-    <button aria-label="Fermer l’image"><ico name="close" /></button
-    ><img [src]="large" alt="Justificatif agrandi" />
+    <button [attr.aria-label]="t('Fermer l’image')"><ico name="close" /></button
+    ><img [src]="large" [attr.alt]="t('Justificatif agrandi')" />
   </div>
 }

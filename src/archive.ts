@@ -1,9 +1,10 @@
+import { t } from "./i18n";
 // Export (ZIP) et restauration des justificatifs. Tout est traité par morceaux :
 // jamais le contenu entier d'une archive en mémoire (limite de la WebView iOS).
 import { Unzip, UnzipInflate, UnzipPassThrough, Zip, ZipDeflate, strToU8 } from "fflate";
 import type { FileDriver } from "./fs";
 import { fromBase64 } from "./fs";
-import { uniqueNames, periodSlug } from "./naming";
+import { uniqueNames, periodSlug, type AmountStyle } from "./naming";
 import { QuotaError, MAX_NOTES, MAX_PAGE_BYTES, archiveNameOk, validateMeta, type Incoming, type Note, type Vault } from "./vault";
 
 const FORMAT = 2;
@@ -18,7 +19,7 @@ const safe = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
 
 /** Écrit une archive ZIP dans « Exports/ » (visible dans Fichiers) : data.json puis les photos, une par une. */
 export async function exportZip(vault: Vault, fs: FileDriver, notes: Note[], label: string, now = new Date()): Promise<ExportResult> {
-  if (!notes.length) throw new Error("Rien à exporter.");
+  if (!notes.length) throw new Error(t("Rien à exporter."));
   const name = `Exports/EpiFrais-${safe(label)}-${now.toISOString().slice(0, 10)}.zip`;
   const tmp = name + ".tmp";
   await fs.remove(tmp);
@@ -55,7 +56,7 @@ export async function exportZip(vault: Vault, fs: FileDriver, notes: Note[], lab
     await fs.rename(tmp, name);
   } catch (e) {
     await fs.remove(tmp).catch(() => undefined);
-    throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error("Espace insuffisant sur l’iPhone pour créer l’export.") : e;
+    throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error(t("Espace insuffisant sur l’iPhone pour créer l’export.")) : e;
   }
   return { path: name, bytes, notes: notes.length };
 }
@@ -68,10 +69,11 @@ export async function exportPdfZip(
   period: string,
   makePdf: (note: Note, pictures: Uint8Array[]) => Promise<Uint8Array>,
   now = new Date(),
+  style: AmountStyle = "letters",
 ): Promise<ExportResult> {
-  if (!notes.length) throw new Error("Rien à exporter.");
+  if (!notes.length) throw new Error(t("Rien à exporter."));
   const ordered = [...notes].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1));
-  const names = uniqueNames(ordered);
+  const names = uniqueNames(ordered, style);
   const name = `Exports/EpiFrais-Notes-${periodSlug(period)}-${now.toISOString().slice(0, 10)}.zip`;
   const tmp = name + ".tmp";
   await fs.remove(tmp);
@@ -98,12 +100,12 @@ export async function exportPdfZip(
     await fs.rename(tmp, name);
   } catch (e) {
     await fs.remove(tmp).catch(() => undefined);
-    throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error("Espace insuffisant sur l’iPhone pour créer l’export.") : e;
+    throw /space|ENOSPC|full/i.test(String((e as Error)?.message)) ? new Error(t("Espace insuffisant sur l’iPhone pour créer l’export.")) : e;
   }
   return { path: name, bytes, notes: ordered.length };
 }
 
-const invalid = () => new Error("Ce fichier n’est pas une sauvegarde ÉpiFrais valide.");
+const invalid = () => new Error(t("Ce fichier n’est pas une sauvegarde ÉpiFrais valide."));
 
 /** Restaure depuis un fichier choisi par l'utilisateur : archive ZIP (v2) ou ancienne sauvegarde JSON (v1). */
 export async function restoreFromFile(vault: Vault, fs: FileDriver, file: File): Promise<number> {
@@ -114,7 +116,7 @@ export async function restoreFromFile(vault: Vault, fs: FileDriver, file: File):
 }
 
 async function restoreJsonV1(vault: Vault, file: File): Promise<number> {
-  if (file.size > JSON_LIMIT) throw new Error("Cette ancienne sauvegarde est trop volumineuse pour être lue d’un bloc.");
+  if (file.size > JSON_LIMIT) throw new Error(t("Cette ancienne sauvegarde est trop volumineuse pour être lue d’un bloc."));
   let data: { app?: unknown; version?: unknown; expenses?: unknown };
   try { data = JSON.parse((await file.text()).replace(/^﻿/, "")); } catch { throw invalid(); }
   if (!data || data.app !== "epifrais" || data.version !== 1 || !Array.isArray(data.expenses) || data.expenses.length > MAX_NOTES) throw invalid();

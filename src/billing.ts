@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 // Abonnement (achat intégré Apple). Aucun serveur : l'état d'abonnement est lu auprès de l'App Store
 // via StoreKit. Hors application (navigateur, tests), aucun achat n'est possible.
 import { CONFIG } from "./config";
@@ -17,7 +18,7 @@ const GRACE_MS = 7 * 24 * 3600 * 1000; // hors ligne : on garde le dernier statu
 export const noBilling: Billing = {
   isPremium: async () => false,
   price: async () => null,
-  purchase: async () => { throw new Error("L’abonnement est disponible dans l’application iPhone."); },
+  purchase: async () => { throw new Error(t("L’abonnement est disponible dans l’application iPhone.")); },
   restore: async () => false,
   manage: async () => undefined,
 };
@@ -48,12 +49,12 @@ export async function nativeBilling(): Promise<Billing> {
       try { await NativePurchases.purchaseProduct({ productIdentifier: id, productType: PURCHASE_TYPE.SUBS }); }
       catch (e) {
         if (/cancel|annul/i.test(String((e as Error)?.message ?? e))) return false;
-        throw new Error("L’achat n’a pas pu aboutir. Vous n’avez pas été débité·e ; réessayez plus tard.");
+        throw new Error(t("L’achat n’a pas pu aboutir. Vous n’avez pas été débité·e ; réessayez plus tard."));
       }
       return check();
     },
     async restore() {
-      try { await NativePurchases.restorePurchases(); } catch { throw new Error("Restauration impossible pour le moment. Vérifiez votre connexion et votre compte Apple."); }
+      try { await NativePurchases.restorePurchases(); } catch { throw new Error(t("Restauration impossible pour le moment. Vérifiez votre connexion et votre compte Apple.")); }
       return check();
     },
     manage: () => NativePurchases.manageSubscriptions(),

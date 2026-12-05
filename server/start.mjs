@@ -13,6 +13,8 @@ const root = resolve("dist/app/browser"),
     ".css": "text/css",
     ".html": "text/html",
     ".png": "image/png",
+    ".mp4": "video/mp4",
+    ".webp": "image/webp",
     ".gz": "application/octet-stream",
     ".webmanifest": "application/manifest+json",
     ".wasm": "application/wasm",
@@ -56,7 +58,9 @@ http
           }),
           { ...process.env, DB },
         );
-        res.writeHead(r.status, Object.fromEntries(r.headers));
+        const responseHeaders = Object.fromEntries(r.headers);
+        if (r.headers.has("set-cookie")) responseHeaders["set-cookie"] = r.headers.getSetCookie();
+        res.writeHead(r.status, responseHeaders);
         res.end(Buffer.from(await r.arrayBuffer()));
         return;
       }
@@ -71,6 +75,17 @@ http
         res.writeHead(404);
         res.end();
         return;
+      }
+      if (extname(file) === ".mp4" && req.headers.range) {
+        const video = readFileSync(file);
+        const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+        const start = match?.[1] ? Number(match[1]) : Math.max(0,video.length - Number(match?.[2]));
+        const end = match?.[1] && match[2] ? Math.min(Number(match[2]),video.length-1) : video.length-1;
+        if (!match || (!match[1] && !match[2]) || !(start <= end)) {
+          res.writeHead(416,{"Content-Range":"bytes */"+video.length}); res.end(); return;
+        }
+        res.writeHead(206,{"Content-Type":"video/mp4","Accept-Ranges":"bytes","Content-Length":end-start+1,"Content-Range":`bytes ${start}-${end}/${video.length}`});
+        res.end(video.subarray(start,end+1)); return;
       }
       res.writeHead(200, {
         "Content-Type": types[extname(file)] || "application/octet-stream",

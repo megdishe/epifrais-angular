@@ -74,3 +74,42 @@ test("Annonce réservée aux visiteurs et comptes gratuits après activation", a
   await env.DB.prepare('UPDATE users SET paid_until=? WHERE login=?').bind(Math.floor(Date.now()/1000)+3600,'tester').run();
   assert.equal((await ad(session)).placement,null);
 });
+
+test("Google et Apple créent des sessions isolées après vérification OIDC", async (t) => {
+  const { generateKeyPair, exportJWK, SignJWT } = await import('jose');
+  const {publicKey, privateKey} = await generateKeyPair('RS256');
+  const jwk = { ...await exportJWK(publicKey), kid:'demo', alg:'RS256' };
+  const origin = 'https://test.example';
+  const env = { DB:openDB(':memory:'), GOOGLE_CLIENT_ID:'google-test', GOOGLE_CLIENT_SECRET:'google-secret',
+    APPLE_CLIENT_ID:'apple-test', APPLE_CLIENT_SECRET:'apple-client-jwt' };
+  let jwt;
+  const redeem = t.mock.method(globalThis,'fetch',async target => {
+    if (String(target).endsWith('token')) return Response.json({id_token:jwt});
+    return Response.json({keys:[jwk]});
+  });
+  for (const provider of ['google','apple']) {
+    const base = origin + '/api/auth/' + provider;
+    const start = await api(new Request(base+'/start'),env);
+    const auth = new URL(start.headers.get('Location'));
+    const flow = start.headers.get('Set-Cookie').split(';')[0];
+    const callback = state => api(new Request(base+'/callback?code=example&state='+state, {headers:{cookie:flow}}),env);
+    const before = redeem.mock.callCount();
+    assert.equal((await callback('invalid')).headers.get('Location'),'/?auth=retry');
+    assert.equal(redeem.mock.callCount(),before);
+    const token = (nonce,audience) => new SignJWT({nonce}).setProtectedHeader({alg:'RS256',kid:'demo'})
+      .setSubject('same-subject').setIssuer(provider === 'google' ? 'https://accounts.google.com' : 'https://appleid.apple.com')
+      .setAudience(audience).setIssuedAt().setExpirationTime('5m').sign(privateKey);
+    const state = auth.searchParams.get('state'), nonce = auth.searchParams.get('nonce');
+    for (const [n,a] of [['incorrect',provider+'-test'],[nonce,'wrong-app']]) {
+      jwt = await token(n,a);
+      assert.equal((await callback(state)).headers.get('Location'),'/?auth=retry');
+    }
+    jwt = await token(nonce,provider+'-test');
+    const result = await callback(state);
+    assert.equal(result.headers.get('Location'),'/?carnet=1');
+    const cookie = result.headers.getSetCookie().find(c=>c.startsWith('epi_session=')).split(';')[0];
+    const me = await (await api(new Request(origin+'/api/me',{headers:{cookie}}),env)).json();
+    assert.equal(me.user.provider,provider);
+  }
+  assert.equal((await env.DB.prepare("SELECT count(*) AS n FROM users").bind().first()).n,2);
+});

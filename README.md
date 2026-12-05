@@ -59,3 +59,14 @@ Le guide public sert de page d’entrée. L’adresse **/?carnet=1** ouvre direc
 Chaque push sur main teste, compile et déploie le Worker epifrais-dev et la base D1 epifrais-dev. Dans Settings → Secrets and variables → Actions, ajouter CLOUDFLARE_ACCOUNT_ID et CLOUDFLARE_API_TOKEN. Limiter le jeton au compte Cloudflare concerné avec Workers Scripts:Edit et D1:Edit. Le workflow dev peut également être relancé depuis Actions après la configuration des secrets.
 
 Pour publier une version, ouvrir Actions → Nouvelle release → Run workflow, choisir main et saisir une version libre, par exemple 1.0.1. Après les tests et la compilation, GitHub publie le tag v1.0.1, les notes et le paquet du Worker. La mise en production sur epifrais reste une opération distincte.
+
+## Connexion Google et Apple
+
+Créer un client OAuth Google de type application web et, pour Apple, un Services ID associé à un App ID avec Sign in with Apple. Enregistrer les URI de retour exactes de chaque environnement :
+
+- Google : `https://epifrais.epiccraft.workers.dev/api/auth/google/callback`
+- Apple : `https://epifrais.epiccraft.workers.dev/api/auth/apple/callback`
+
+Remplacer le domaine pour dev. Dans les paramètres du Worker, renseigner GOOGLE_CLIENT_ID et APPLE_CLIENT_ID (le Services ID). Stocker GOOGLE_CLIENT_SECRET et APPLE_CLIENT_SECRET dans les secrets Cloudflare. Le secret Apple est le JWT client signé pour le Services ID et doit être renouvelé avant expiration. Chaque fournisseur configuré apparaît sur le formulaire de connexion. Il dispose de son propre carnet, sans rapprochement par e-mail.
+
+La vidéo de 12 secondes est hébergée avec le site. Les services de publicité nécessitent un choix préalable sur l’accueil et la CMP conserve son rôle. Avant commercialisation, valider le contact de l’éditeur, les durées des sauvegardes et les garanties de transfert des prestataires dans la notice de confidentialité.

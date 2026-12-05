@@ -229,7 +229,7 @@
               ><button (click)="auth()">Se connecter</button>
             </div>
           } @else {
-            <p>Identifiant · {{ user.login }}</p>
+            <p>{{ user.provider ? "Connexion" : "Identifiant" }} · {{ user.login }}</p>
             <label
               >Nom du compte<input [(ngModel)]="name" maxlength="80"
             /></label>
@@ -279,9 +279,13 @@
                 justificatifs. Un abonnement actif sera arrêté à sa prochaine
                 échéance.
               </p>
-              <label
-                >Mot de passe<input type="password" [(ngModel)]="pass" /></label
-              ><button
+              @if (user.provider) {
+                <p>Pour confirmer, connectez-vous depuis moins de cinq minutes.</p>
+                <a class="identity" [href]="'/api/auth/' + user.provider + '/start'">Se reconnecter</a>
+              } @else {
+                <label>Mot de passe<input type="password" [(ngModel)]="pass" /></label>
+              }
+              <button
                 class="danger"
                 [disabled]="busy"
                 (click)="account('delete')"
@@ -292,7 +296,7 @@
           </section>
         }
       }
-      <a class="guide-link" href="/guide.html">Guide des notes de frais</a>
+      <a class="guide-link" href="/guide.html">Accueil ÉpiFrais</a> · <a class="guide-link" href="/confidentialite.html">Confidentialité</a>
       @if (sponsor && !user?.premium) {
         <a
           class="sponsor"
@@ -412,6 +416,10 @@
           </button>
         </form>
       } @else {
+        @for (provider of providers; track provider) {
+          <a class="identity" [href]="'/api/auth/' + provider + '/start'">Continuer avec {{ provider === 'google' ? 'Google' : 'Apple' }}</a>
+        }
+        <a class="guide-link" href="/confidentialite.html">Utilisation de vos données</a>
         <form ngNativeValidate (ngSubmit)="submitAuth()">
           @if (authMode === "register") {
             <label

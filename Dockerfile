@@ -10,6 +10,7 @@ RUN npm run build
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/dist/app/browser dist/app/browser
+COPY --from=build /app/node_modules/jose node_modules/jose
 COPY server server
 COPY drizzle drizzle
 RUN mkdir data && chown node:node data

@@ -1,3 +1,4 @@
+import { availableProviders, social } from "./social.mjs";
 import { publisher } from "./public-site.mjs";
 const categories = [
   "Restauration",
@@ -83,6 +84,20 @@ export async function api(req, env) {
     t +
     (url.protocol === "https:" ? "; Secure" : "");
   try {
+    const oidc = path.match(/^\/api\/auth\/(google|apple)\/(start|callback)$/);
+    if (oidc) return await social(req, env, oidc[1], oidc[2], async (provider, subject) => {
+      // The colon reserves a namespace outside all valid password logins.
+      const login = provider + ":" + await hash(subject);
+      const sid = random();
+      await db.batch([
+        q("INSERT INTO users(id,login,name,salt,digest) VALUES(?,?,?,?,?) ON CONFLICT(login) DO NOTHING",
+          crypto.randomUUID(), login, "Mon carnet", "", ""),
+        q("DELETE FROM sessions WHERE expires<?", now),
+        q("INSERT INTO sessions(token,user,expires) SELECT ?,id,? FROM users WHERE login=?",
+          await hash(sid), now + 2592000, login),
+      ]);
+      return cookie(sid, 2592000);
+    });
     if (path === "/api/stripe/webhook" && req.method === "POST") {
       const secret = env.STRIPE_WEBHOOK_SECRET;
       if (!secret) fail(503, "Configuration manquante.");
@@ -174,7 +189,8 @@ export async function api(req, env) {
     }
     const display = (u) => ({
       name: u.name,
-      login: u.login,
+      login: u.login.split(":")[0],
+      provider: u.login.includes(":") ? u.login.split(":")[0] : null,
       premium: u.paid_until > now,
     });
     if (path === "/api/me" && req.method === "GET") {
@@ -184,6 +200,7 @@ export async function api(req, env) {
           : null;
       return json({
         user: user ? display(user) : null,
+        providers: availableProviders(env),
         payments: !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET),
         sponsor: user?.paid_until > now ? null : sponsor,
       });
@@ -274,11 +291,12 @@ export async function api(req, env) {
     }
     if (path === "/api/account" && req.method === "DELETE") {
       const b = await data();
-      if (
-        typeof b.password !== "string" ||
-        !equal(await digest(b.password, user.salt), user.digest)
-      )
+      if (user.login.includes(":")) {
+        const recent = await q("SELECT token FROM sessions WHERE token=? AND expires>?", session, now + 2592000 - 300).first();
+        if (!recent) fail(403, "Reconnectez-vous avec votre fournisseur, puis confirmez la suppression dans Mon compte.");
+      } else if (typeof b.password !== "string" || !equal(await digest(b.password, user.salt), user.digest)) {
         fail(403, "Mot de passe incorrect.");
+      }
       if (user.subscription && user.paid_until > now)
         await stripe(env, "subscriptions/" + user.subscription, {
           cancel_at_period_end: "true",

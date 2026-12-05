@@ -85,6 +85,7 @@ class App {
   scanBusy = false;
   exporting = false;
   pendingDelete = false;
+  providers: string[] = [];
   payments = false;
   sponsor: { name: string; url: string } | null = null;
   readonly draft = signal(empty());
@@ -163,7 +164,12 @@ class App {
   async ngOnInit() {
     await this.reload();
     const query = new URLSearchParams(location.search);
-    if (query.get("action") === "scanner") {
+    if (query.has("auth")) {
+      this.auth();
+      if (query.get("auth") === "retry") this.err = "Connexion interrompue. Réessayez ou utilisez votre identifiant.";
+      history.replaceState(null, "", "/?carnet=1");
+      this.cd.markForCheck();
+    } else if (query.get("action") === "scanner") {
       await this.entry();
       this.cd.markForCheck();
     } else if (query.has("retour") || query.get("action") === "formule") {
@@ -177,10 +183,12 @@ class App {
     try {
       const me = await call<{
         user: User | null;
+        providers: string[];
         payments: boolean;
         sponsor: { name: string; url: string } | null;
       }>("me");
       this.user = me.user;
+      this.providers = me.providers || [];
       this.payments = me.payments;
       this.sponsor = me.sponsor;
       this.rows.set(this.user ? await call<Expense[]>("expenses") : []);

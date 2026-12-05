@@ -833,3 +833,5 @@ dd {
   }
 }
 .guide-link{display:inline-block;margin:16px 0;color:#315d49;text-underline-offset:3px}
+
+.identity { display:block; text-align:center; text-decoration:none; padding:12px; margin:8px 0; border:1px solid #b8c5bd; border-radius:9px; color:#183d35; font-weight:650; }

@@ -1,4 +1,5 @@
 export interface User {
+  provider?: "google" | "apple" | null;
   name: string;
   login: string;
   premium: boolean;

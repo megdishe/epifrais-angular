@@ -6,7 +6,7 @@ Application web Angular 22.3.0 pour scanner et classer des justificatifs profess
 
 Avec Docker Compose, exécuter `docker compose up --build -d` puis ouvrir http://localhost:3000. Le volume nommé conserve les comptes et les justificatifs entre redémarrages. Sans Docker, utiliser Node.js 24.15 ou supérieur et exécuter `npm ci`, `npm run build` puis `npm start`.
 
-Pour l’accès mobile, exposer le service derrière un reverse proxy HTTPS et définir PUBLIC_ORIGIN à l’origine publique exacte. Dans Safari, ouvrir cette adresse puis Partager → Sur l’écran d’accueil. Une connexion au serveur est requise pour enregistrer et consulter les notes. Sauvegarder la base via l’API de sauvegarde SQLite ou arrêter le service avant de copier le volume entier.
+Pour l’accès mobile, exposer le service derrière un reverse proxy HTTPS et définir PUBLIC_ORIGIN à l’origine publique exacte. Dans Safari, ouvrir cette adresse puis Partager → Sur l’écran d’accueil. Scanner, enregistrer et exporter fonctionnent sans compte et sans connexion une fois l’application chargée ; les notes restent sur l’appareil. Sur iPhone, ajouter l’application à l’écran d’accueil : dans Safari, iOS peut effacer les données d’un site après sept jours sans visite. Le volume Docker ne contient plus que les comptes : le sauvegarder via l’API de sauvegarde SQLite ou arrêter le service avant de le copier.
 
 ## Architecture
 
@@ -14,14 +14,14 @@ Pour l’accès mobile, exposer le service derrière un reverse proxy HTTPS et d
 |---|---|
 | Interface | Composants Angular standalone, rendu zoneless, Signals, filtres calculés, Signal Forms, gabarits @if et @for. |
 | API | Node.js et API HTTP JSON de même origine. Mot de passe dérivé avec PBKDF2, sessions opaques stockées sous forme de condensats, cookie HttpOnly. |
-| Persistance | SQLite en mode WAL. Les métadonnées et les pages JPEG sont enregistrées dans la même transaction. Les requêtes sur les dépenses sont limitées au propriétaire. |
+| Persistance | Les dépenses et les photos de justificatifs sont stockées **sur l’appareil** (IndexedDB, une transaction par note), jamais sur le serveur. Le serveur ne garde que les comptes facultatifs (SQLite en mode WAL en local, D1 sur Cloudflare). Sauvegarde et restauration par fichier JSON depuis « Mon compte ». |
 | Scan | Tesseract.js en français dans un Web Worker du navigateur. Les ressources OCR sont hébergées avec l’app. Relecture obligatoire avant validation. Jusqu’à huit images par note. |
 | Export | jsPDF chargé à la demande. Les filtres sélectionnent les notes. Les montants HT, TVA facturée et TTC sont calculés en centimes. Les numéros du tableau renvoient aux justificatifs en annexe. |
 | Événements | Pas de broker. Les requêtes métier sont synchrones. Stripe envoie les événements d’abonnement vers le webhook signé de l’API. |
 | Publicités | Emplacement de sponsor direct, activé par SPONSOR_NAME et SPONSOR_URL (HTTPS). Les comptes payants ne reçoivent pas le sponsor. |
 | Paiement | Stripe Checkout et portail client, abonnement annuel de 500 centimes EUR. L’état d’abonnement est calculé côté serveur. |
 
-Le compte se crée avec un identifiant et un mot de passe. Le profil peut être renommé ou supprimé. La suppression efface les dépenses et les images associées. La version initiale ne comprend pas de récupération de mot de passe par e-mail.
+Le compte est facultatif : il sert à l’abonnement sans publicité. Il se crée avec un identifiant et un mot de passe. Le profil peut être renommé ou supprimé. La suppression efface le compte et les éventuelles notes encore présentes sur le serveur (anciennes versions) ; les notes de l’appareil ne sont pas concernées. La version initiale ne comprend pas de récupération de mot de passe par e-mail.
 
 ## Monétisation
 
@@ -70,3 +70,7 @@ Créer un client OAuth Google de type application web et, pour Apple, un Service
 Remplacer le domaine pour dev. Dans les paramètres du Worker, renseigner GOOGLE_CLIENT_ID et APPLE_CLIENT_ID (le Services ID). Stocker GOOGLE_CLIENT_SECRET et APPLE_CLIENT_SECRET dans les secrets Cloudflare. Le secret Apple est le JWT client signé pour le Services ID et doit être renouvelé avant expiration. Chaque fournisseur configuré apparaît sur le formulaire de connexion. Il dispose de son propre carnet, sans rapprochement par e-mail.
 
 La vidéo de 12 secondes est hébergée avec le site. Les services de publicité nécessitent un choix préalable sur l’accueil et la CMP conserve son rôle. Avant commercialisation, valider le contact de l’éditeur, les durées des sauvegardes et les garanties de transfert des prestataires dans la notice de confidentialité.
+
+## Stockage sur l’appareil et migration
+
+Les notes enregistrées avant ce changement sont encore dans les tables `expenses` et `receipts` du serveur. À l’ouverture, un utilisateur connecté qui en possède voit un bouton « Rapatrier sur cet appareil » : l’application copie les notes localement, vérifie la copie, puis appelle `DELETE /api/expenses`. `PUT /api/expenses/:id` répond désormais 410. Lorsque les anciens comptes ont migré, ces deux tables et les routes GET correspondantes pourront être supprimées par une migration.

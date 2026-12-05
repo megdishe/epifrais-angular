@@ -9,7 +9,7 @@ export function publicRoute(request, env) {
     return new Response('User-agent: *\nDisallow: /api/\nSitemap: '+url.origin+'/sitemap.xml\n', {headers:{'Content-Type':'text/plain; charset=utf-8'}});
   }
   if (url.pathname === '/sitemap.xml') {
-    return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.origin+'/guide.html</loc></url></urlset>', {headers:{'Content-Type':'application/xml; charset=utf-8'}});
+    return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url.origin+'/guide.html</loc></url><url><loc>'+url.origin+'/confidentialite.html</loc></url><url><loc>'+url.origin+'/conditions.html</loc></url></urlset>', {headers:{'Content-Type':'application/xml; charset=utf-8'}});
   }
   const client = publisher(env);
   if (url.pathname === '/ads.txt') {

@@ -1,4 +1,5 @@
-// Only the public guide loads publisher code. Automatic ads must stay off in AdSense.
+// Chargé par consent.js UNIQUEMENT après un consentement explicite à la publicité.
+// Seule la page d'accueil publique charge du code éditeur. Les annonces automatiques doivent rester désactivées dans AdSense.
 (async function () {
   const response = await fetch('/api/public-ad', {cache:'no-store'});
   if (!response.ok) return;

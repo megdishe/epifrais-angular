@@ -14,12 +14,14 @@ import {
 } from "@angular/forms/signals";
 import { FormsModule } from "@angular/forms";
 import { Icon } from "./icon";
+import * as store from "./store";
 import {
   cats,
   icons,
   User,
   Expense,
   euros,
+  megabytes,
   iso,
   monthLabel,
   dateLabel,
@@ -85,6 +87,15 @@ class App {
   scanBusy = false;
   exporting = false;
   pendingDelete = false;
+  editing = false;
+  confirmRemove = false;
+  device: store.StoreStatus | null = null;
+  deviceError = "";
+  installed = true;
+  ios = false;
+  legacy = 0;
+  confirmWipe = false;
+  storageBusy = false;
   providers: string[] = [];
   payments = false;
   sponsor: { name: string; url: string } | null = null;
@@ -162,6 +173,10 @@ class App {
           : "Mon compte";
   }
   async ngOnInit() {
+    this.ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    this.installed =
+      (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+      matchMedia("(display-mode: standalone)").matches;
     await this.reload();
     const query = new URLSearchParams(location.search);
     if (query.has("auth")) {
@@ -191,10 +206,22 @@ class App {
       this.providers = me.providers || [];
       this.payments = me.payments;
       this.sponsor = me.sponsor;
-      this.rows.set(this.user ? await call<Expense[]>("expenses") : []);
       this.name = this.user?.name || "";
     } catch (e) {
       this.message = this.failure(e);
+    }
+    try {
+      this.rows.set(await store.listExpenses());
+      this.device = await store.status();
+      this.deviceError = "";
+    } catch (e) {
+      this.deviceError = this.failure(e);
+    }
+    try {
+      // Notes enregistrées sur le serveur avant le passage au stockage sur l'appareil.
+      this.legacy = this.user ? (await call<Expense[]>("expenses")).length : 0;
+    } catch {
+      this.legacy = 0;
     } finally {
       this.loading = false;
       this.cd.markForCheck();
@@ -256,6 +283,8 @@ class App {
     this.scanText = "";
     this.images = [];
     this.form = empty();
+    this.editing = !!r;
+    this.confirmRemove = false;
     this.modal = "entry";
     if (!r) {
       this.draft.update((f) => ({ ...f, id: crypto.randomUUID() }));
@@ -263,7 +292,7 @@ class App {
     }
     this.busy = true;
     try {
-      this.images = await call<string[]>("expenses/" + r.id);
+      this.images = await store.getPictures(r.id);
       this.form = {
         ...r,
         gross: (r.gross / 100).toFixed(2),
@@ -346,19 +375,21 @@ class App {
       this.err = "Ajoutez un justificatif et vérifiez les montants TTC et TVA.";
       return;
     }
-    if (!this.user) {
-      this.auth("register", "entry");
-      return;
-    }
     this.busy = true;
     this.err = "";
     try {
-      await call("expenses/" + this.form.id, "PUT", {
-        ...this.form,
-        gross,
-        vat,
-        images: this.images,
-      });
+      await store.saveExpense(
+        {
+          id: this.form.id,
+          day: this.form.day,
+          merchant: this.form.merchant.trim(),
+          category: this.form.category,
+          gross,
+          vat,
+          memo: this.form.memo,
+        },
+        this.images,
+      );
       this.month.set(this.form.day.slice(0, 7));
       this.cat.set("");
       this.search.set("");
@@ -372,6 +403,118 @@ class App {
       this.cd.markForCheck();
     }
   }
+  async remove() {
+    if (!this.editing || this.busy) return;
+    this.busy = true;
+    this.err = "";
+    try {
+      await store.removeExpense(this.form.id);
+      await this.reload();
+      this.modal = "";
+      this.message = "Dépense supprimée de cet appareil.";
+    } catch (e) {
+      this.err = this.failure(e);
+    } finally {
+      this.busy = false;
+      this.confirmRemove = false;
+      this.cd.markForCheck();
+    }
+  }
+  async allowStorage() {
+    this.storageBusy = true;
+    this.message = "";
+    try {
+      const granted = await store.requestPersistence();
+      await this.reload();
+      this.message =
+        granted === null
+          ? "Ce navigateur ne propose pas la protection du stockage. Faites des sauvegardes régulières."
+          : granted
+            ? "Stockage protégé : le navigateur ne supprimera pas vos justificatifs de lui-même."
+            : "Le navigateur n’a pas accordé la protection. Ajoutez ÉpiFrais à l’écran d’accueil et faites des sauvegardes régulières.";
+    } finally {
+      this.storageBusy = false;
+      this.cd.markForCheck();
+    }
+  }
+  async saveBackup() {
+    this.storageBusy = true;
+    this.message = "";
+    try {
+      const file = new File([JSON.stringify(await store.backup())], "EpiFrais-sauvegarde-" + today + ".json", { type: "application/json" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "Sauvegarde ÉpiFrais" });
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return; // l'utilisateur a refermé la feuille de partage
+          throw e;
+        }
+      } else {
+        const url = URL.createObjectURL(file);
+        const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      }
+      this.message = "Sauvegarde créée. Rangez-la dans Fichiers ou iCloud Drive.";
+    } catch (e) {
+      this.message = this.failure(e);
+    } finally {
+      this.storageBusy = false;
+      this.cd.markForCheck();
+    }
+  }
+  async restoreBackup(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    this.storageBusy = true;
+    this.message = "";
+    try {
+      const n = await store.restore(await file.text());
+      await this.reload();
+      this.message = n + " dépense(s) restaurée(s) sur cet appareil.";
+    } catch (e) {
+      this.message = this.failure(e);
+    } finally {
+      this.storageBusy = false;
+      this.cd.markForCheck();
+    }
+  }
+  async wipeDevice() {
+    this.storageBusy = true;
+    try {
+      await store.removeAll();
+      this.confirmWipe = false;
+      await this.reload();
+      this.message = "Toutes les dépenses de cet appareil ont été effacées.";
+    } catch (e) {
+      this.message = this.failure(e);
+    } finally {
+      this.storageBusy = false;
+      this.cd.markForCheck();
+    }
+  }
+  /** Rapatrie sur l'appareil les notes gardées sur le serveur, puis les efface du serveur. */
+  async importLegacy() {
+    this.storageBusy = true;
+    this.message = "";
+    try {
+      const remote = await call<Expense[]>("expenses");
+      for (const r of remote) await store.saveExpense(r, await call<string[]>("expenses/" + r.id));
+      const local = new Set((await store.listExpenses()).map((r) => r.id));
+      if (!remote.every((r) => local.has(r.id))) throw Error("Copie incomplète : rien n’a été effacé du serveur.");
+      await call("expenses", "DELETE"); // seulement après vérification
+      await this.reload();
+      this.message = remote.length + " dépense(s) rapatriée(s) sur cet appareil et effacée(s) du serveur.";
+    } catch (e) {
+      this.message = this.failure(e);
+    } finally {
+      this.storageBusy = false;
+      this.cd.markForCheck();
+    }
+  }
+  megabytes = megabytes;
   async pdf() {
     if (!this.filtered().length || this.exporting) return;
     this.exporting = true;
@@ -380,7 +523,8 @@ class App {
       await report(
         [...this.filtered()],
         monthLabel(this.month()) + " · " + (this.cat() || "Toutes catégories"),
-        this.user!.name,
+        this.user?.name || "Mon carnet",
+        store.getPictures,
       );
     } catch (e) {
       this.message = this.failure(e);

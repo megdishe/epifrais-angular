@@ -1,14 +1,5 @@
 import { availableProviders, social } from "./social.mjs";
 import { publisher } from "./public-site.mjs";
-const categories = [
-  "Restauration",
-  "Transport",
-  "Hébergement",
-  "Fournitures",
-  "Télécommunications",
-  "Bureau",
-  "Autres",
-];
 const enc = new TextEncoder();
 const hex = (bytes) =>
   Array.from(new Uint8Array(bytes), (n) =>
@@ -314,6 +305,11 @@ export async function api(req, env) {
         ).results,
       );
     }
+    if (path === "/api/expenses" && req.method === "DELETE") {
+      // Appelé par l'application une fois les notes copiées sur l'appareil (justificatifs : ON DELETE CASCADE).
+      const removed = await q("DELETE FROM expenses WHERE user=?", user.id).run();
+      return json({ removed: removed.meta.changes });
+    }
     const m = path.match(/^\/api\/expenses\/([0-9a-f-]{36})$/);
     if (m) {
       if (req.method === "GET") {
@@ -325,61 +321,11 @@ export async function api(req, env) {
         if (!pics.results.length) fail(404, "Note introuvable.");
         return json(pics.results.map((x) => x.image));
       }
-      if (req.method === "PUT") {
-        const b = await data();
-        if (
-          typeof b.merchant !== "string" ||
-          !b.merchant.trim() ||
-          b.merchant.length > 100 ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(b.day) ||
-          !Number.isFinite(Date.parse(b.day)) ||
-          new Date(b.day).toISOString().slice(0, 10) !== b.day ||
-          !categories.includes(b.category) ||
-          ![b.gross, b.vat].every(Number.isSafeInteger) ||
-          b.gross <= 0 ||
-          b.gross > 999999999 ||
-          b.vat < 0 ||
-          b.vat > b.gross ||
-          typeof b.memo !== "string" ||
-          b.memo.length > 500 ||
-          !Array.isArray(b.images) ||
-          !b.images.length ||
-          b.images.length > 8 ||
-          b.images.some(
-            (v) =>
-              typeof v !== "string" ||
-              v.length > 1500000 ||
-              !/^data:image\/jpeg;base64,\/9j\//.test(v),
-          )
-        )
-          fail(400, "Vérifiez les données et les justificatifs.");
-        const owner = await q(
-          "SELECT user FROM expenses WHERE id=?",
-          m[1],
-        ).first();
-        if (owner && owner.user !== user.id) fail(404, "Note introuvable.");
-        const sql = owner
-          ? "UPDATE expenses SET merchant=?,day=?,category=?,gross=?,vat=?,memo=? WHERE id=? AND user=?"
-          : "INSERT INTO expenses(merchant,day,category,gross,vat,memo,id,user) VALUES(?,?,?,?,?,?,?,?)";
-        await db.batch([
-          q(
-            sql,
-            b.merchant.trim(),
-            b.day,
-            b.category,
-            b.gross,
-            b.vat,
-            b.memo,
-            m[1],
-            user.id,
-          ),
-          q("DELETE FROM receipts WHERE expense=?", m[1]),
-          ...b.images.map((v, i) =>
-            q("INSERT INTO receipts VALUES(?,?,?)", m[1], i, v),
-          ),
-        ]);
-        return json({ ok: true });
-      }
+      if (req.method === "PUT")
+        fail(
+          410,
+          "Les justificatifs sont désormais enregistrés sur votre appareil. Rechargez ÉpiFrais pour mettre l’application à jour.",
+        );
     }
     if (path === "/api/checkout" && req.method === "POST") {
       if (!env.STRIPE_WEBHOOK_SECRET || user.paid_until > now)

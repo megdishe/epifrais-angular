@@ -1,9 +1,45 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confidentialité · ÉpiFrais</title><link rel="stylesheet" href="/guide.css"></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confidentialité · ÉpiFrais</title><link rel="stylesheet" href="/guide.css"><script type="module" src="/consent.js"></script></head><body>
 <header><a class="brand" href="/guide.html"><img src="/icon.png" alt="">ÉpiFrais</a><a href="/?carnet=1">Mon carnet</a></header>
-<main class="notice"><h1>Vos données dans ÉpiFrais</h1><p>EPICRAFT FRANCE est responsable du traitement. Pour toute question ou demande relative à vos données, écrivez à EPICRAFT FRANCE, à l’attention du responsable des données, à son <a href="https://annuaire-entreprises.data.gouv.fr/entreprise/epicraft-france-132993288" rel="noreferrer">siège social</a>.</p>
-<h2>Compte et justificatifs</h2><p>Pour fournir le service demandé, nous conservons votre identifiant, le nom de votre choix et vos notes avec leurs photos jusqu’à la suppression du compte. L’analyse du ticket a lieu dans votre navigateur. L’enregistrement envoie ensuite les photos et les champs au serveur. Vous pouvez relire et corriger les champs avant l’enregistrement.</p>
-<h2>Connexion</h2><p>Le mot de passe du compte classique est conservé sous forme de dérivé cryptographique. Si vous choisissez Google ou Apple, vous êtes redirigé vers le fournisseur. ÉpiFrais conserve une empreinte de son identifiant de compte. Utilisez ensuite le même mode de connexion pour retrouver vos frais.</p><p>Le cookie de session, nécessaire au service, dure jusqu’à 30 jours. Pendant la connexion externe, un second cookie de sécurité expire après 10 minutes. La prévention des abus repose sur notre intérêt légitime à sécuriser les comptes.</p>
-<h2>Hébergement, paiement et publicité</h2><p>Cloudflare héberge le service en ligne. Pour les abonnés, Stripe traite le paiement. ÉpiFrais conserve les références de facturation et l’état de l’abonnement. Stripe peut conserver les pièces nécessaires à ses obligations légales. Les prestataires peuvent traiter des données hors de l’Espace économique européen. Leurs politiques décrivent les transferts et garanties applicables.</p>
+<main class="notice"><h1>Vos données dans ÉpiFrais</h1>
+<p class="updated">Dernière mise à jour : 5 décembre 2026</p>
+<p>EPICRAFT FRANCE (<a href="https://annuaire-entreprises.data.gouv.fr/entreprise/epicraft-france-132993288" rel="noreferrer">fiche de l’entreprise</a>) est responsable du traitement des données décrites ci-dessous. Pour toute demande relative à vos données, écrivez à EPICRAFT FRANCE, à l’attention du responsable des données, à son siège social.</p>
+
+<h2>L’essentiel</h2>
+<ul>
+<li>Vos dépenses et vos photos de justificatifs restent <strong>sur votre appareil</strong>. Elles ne sont pas envoyées à nos serveurs.</li>
+<li>Un compte n’est pas nécessaire pour scanner, enregistrer et exporter. Il sert uniquement à l’abonnement sans publicité.</li>
+<li>Aucun cookie publicitaire n’est déposé sans votre accord.</li>
+</ul>
+
+<h2>Dépenses et justificatifs : sur votre appareil</h2>
+<p>La lecture automatique du ticket (OCR) s’exécute dans votre navigateur. Le fournisseur, la date, les montants, l’objet et les photos sont enregistrés dans l’espace de stockage privé d’ÉpiFrais sur votre appareil (IndexedDB). Le relevé PDF est aussi fabriqué sur votre appareil. Nous n’avons donc aucun accès à ces données et ne pouvons ni les consulter, ni les restaurer.</p>
+<p>Conséquences : les données sont propres à l’appareil et au navigateur utilisés, sans synchronisation ; si vous perdez ou réinitialisez l’appareil, ou si vous effacez les données du site, elles sont perdues. Utilisez « Sauvegarder dans Fichiers » dans « Mon compte » et conservez le fichier. ÉpiFrais ne chiffre pas ces données : elles sont protégées par le verrouillage de votre appareil. Sur iPhone, ajoutez l’application à l’écran d’accueil : dans Safari, iOS peut effacer les données d’un site après sept jours sans visite.</p>
+<p>Si vous aviez enregistré des notes avant ce changement, elles sont encore sur notre serveur (hébergé par Cloudflare) jusqu’à ce que vous les rapatriiez sur votre appareil depuis le tableau de bord, ou que vous supprimiez votre compte. Elles sont alors effacées du serveur.</p>
+
+<h2>Compte facultatif</h2>
+<p>Pour l’abonnement sans publicité, nous conservons votre identifiant, le nom de compte de votre choix et, pour un compte classique, une empreinte cryptographique de votre mot de passe (PBKDF2, jamais le mot de passe lui-même). Si vous choisissez Google ou Apple, vous êtes redirigé vers ce fournisseur ; nous conservons une empreinte de son identifiant de compte, pas votre adresse e-mail. Base légale : exécution du service demandé.</p>
+<p>Pour limiter les tentatives abusives de connexion et de création de compte, nous calculons une empreinte non réversible de votre adresse IP, conservée le temps d’une fenêtre de dix minutes puis supprimée lors d’un nettoyage automatique. Base légale : notre intérêt légitime à sécuriser le service.</p>
+
+<h2>Abonnement et paiement</h2>
+<p>Le paiement est traité par Stripe. ÉpiFrais conserve les références de facturation (client, abonnement) et la date de fin de période, et ne reçoit pas votre numéro de carte. Stripe conserve les pièces nécessaires à ses propres obligations légales.</p>
+
+<h2>Hébergement et transferts</h2>
+<p>Cloudflare héberge le site et la base des comptes, et traite les adresses IP nécessaires à la diffusion et à la sécurité du site. Stripe, Cloudflare, Google et Apple peuvent traiter des données hors de l’Espace économique européen ; leurs politiques décrivent les garanties applicables.</p>
 <p><a href="https://www.cloudflare.com/privacypolicy/" rel="noreferrer">Cloudflare</a> · <a href="https://stripe.com/privacy" rel="noreferrer">Stripe</a> · <a href="https://policies.google.com/privacy" rel="noreferrer">Google</a> · <a href="https://www.apple.com/fr/legal/privacy/" rel="noreferrer">Apple</a></p>
-<p>La vidéo est hébergée avec l’application. Sur l’accueil, les services publicitaires Google nécessitent votre accord. Vous pouvez refuser ou retirer ce choix via « Choix publicitaires » lorsqu’une annonce est disponible. La préférence locale dure 180 jours. Les pages du carnet ne chargent pas ces scripts.</p>
-<h2>Exercer vos droits</h2><p>Vous pouvez demander l’accès, la rectification, l’effacement, la limitation et, selon la base légale, la portabilité ou l’opposition. Dans le carnet, vous pouvez modifier vos notes, exporter vos relevés et supprimer votre compte depuis « Mon compte ». Vous pouvez aussi adresser une <a href="https://www.cnil.fr/fr/plaintes" rel="noreferrer">réclamation à la CNIL</a>.</p></main><footer><a href="/guide.html">Retour à l’accueil</a></footer></body></html>
+
+<h2 id="cookies-et-publicite">Cookies, stockage local et publicité</h2>
+<table><thead><tr><th>Nom</th><th>Rôle</th><th>Durée</th><th>Consentement</th></tr></thead><tbody>
+<tr><td><code>epi_session</code> (cookie)</td><td>Vous garder connecté</td><td>30 jours</td><td>Non requis (nécessaire)</td></tr>
+<tr><td><code>__Host-epi_flow</code> (cookie)</td><td>Sécuriser une connexion Google ou Apple</td><td>10 minutes</td><td>Non requis (nécessaire)</td></tr>
+<tr><td><code>epi-consent</code> (stockage local)</td><td>Mémoriser votre choix sur les cookies</td><td>6 mois</td><td>Non requis (nécessaire)</td></tr>
+<tr><td>Base <code>epifrais</code> (stockage local)</td><td>Vos dépenses et justificatifs</td><td>Jusqu’à effacement</td><td>Non requis (service demandé)</td></tr>
+<tr><td>Cookies Google AdSense</td><td>Afficher des annonces sur la page d’accueil</td><td>Définie par Google</td><td><strong>Oui</strong></td></tr>
+</tbody></table>
+<p>Quand la publicité est activée sur le site, un bandeau vous propose de l’accepter ou de la refuser avec la même simplicité. Sans votre accord, aucun script Google n’est chargé. Les écrans du carnet qui contiennent vos justificatifs ne chargent jamais de publicité. Le lien « Gérer les cookies », en bas des pages publiques, permet de modifier ou retirer votre choix à tout moment ; le retrait supprime les cookies publicitaires de notre domaine, mais les cookies déposés par Google sur ses propres domaines se suppriment depuis les réglages de votre navigateur. Le choix est redemandé au bout de six mois. Si vous acceptez, Google peut afficher son propre message de consentement, dont vous dépendez aussi pour les annonces. Un sponsor direct peut apparaître dans le carnet sous forme de simple lien : il ne dépose rien tant que vous ne cliquez pas.</p>
+
+<h2>Durées de conservation</h2>
+<p>Compte : jusqu’à sa suppression, qui efface immédiatement identifiant, connexion, références d’abonnement et notes éventuellement restées sur le serveur. Sessions : 30 jours. Données de l’appareil : sous votre contrôle.</p>
+
+<h2>Exercer vos droits</h2>
+<p>Vous pouvez demander l’accès, la rectification, l’effacement, la limitation et, selon la base légale, la portabilité ou l’opposition. Pour les données de votre appareil, vous les modifiez, sauvegardez et effacez vous-même dans l’application. Pour le compte, utilisez « Mon compte » ou écrivez-nous. Vous pouvez aussi adresser une <a href="https://www.cnil.fr/fr/plaintes" rel="noreferrer">réclamation à la CNIL</a>.</p></main>
+<footer><a href="/guide.html">Retour à l’accueil</a><a href="/conditions.html">Conditions d’utilisation</a><button id="cookies" hidden>Gérer les cookies</button></footer></body></html>

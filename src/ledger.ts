@@ -49,7 +49,7 @@ export const cents = (s: string) =>
   /^\d{1,7}([.,]\d{1,2})?$/.test(s.trim())
     ? Math.round(Number(s.trim().replace(",", ".")) * 100)
     : NaN;
-export async function picture(file: File): Promise<string> {
+export async function picture(file: Blob): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -72,49 +72,6 @@ export async function picture(file: File): Promise<string> {
   } finally {
     URL.revokeObjectURL(url);
   }
-}
-export function extract(raw: string) {
-  const lines = raw
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    dt = raw.match(/\b(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d\d|\d\d)\b/);
-  const money = (s: string) =>
-    (s || "")
-      .replace(/\d+(?:[,.]\d+)?\s*%/g, "")
-      .match(/(?:\d{1,3}(?:[ \u202f]\d{3})+|\d+)[,.]\d{2}\b/g)
-      ?.at(-1)
-      ?.replace(/\s/g, "") || "";
-  const total =
-    lines.findLast((s) =>
-      /total\s*(ttc|à payer)|net\s*[àa]\s*payer|montant\s*ttc/i.test(s),
-    ) || lines.findLast((s) => /^total\b/i.test(s) && !/ht|tva/i.test(s));
-  const taxes = lines.filter((s) => /\btva\b/i.test(s) && money(s)),
-    tax =
-      taxes.findLast((s) => /total|dont/i.test(s)) ||
-      (taxes.length === 1 ? taxes[0] : "");
-  const rules = [
-    /restaurant|brasserie|bistro|menu|café|repas/i,
-    /sncf|taxi|péage|parking|ratp/i,
-    /hôtel|hotel|nuitée/i,
-    /papeterie|fourniture/i,
-    /télécom|internet|mobile/i,
-    /loyer|bureau/i,
-  ];
-  return {
-    merchant: lines.find((s) => /[a-zÀ-ÿ]{2}/i.test(s))?.slice(0, 100) || "",
-    day: dt
-      ? (dt[3].length === 2 ? "20" : "") +
-        dt[3] +
-        "-" +
-        dt[2].padStart(2, "0") +
-        "-" +
-        dt[1].padStart(2, "0")
-      : "",
-    category: cats[rules.findIndex((r) => r.test(raw))] || "",
-    gross: money(total || ""),
-    vat: money(tax || ""),
-  };
 }
 export async function report(
   list: Expense[],

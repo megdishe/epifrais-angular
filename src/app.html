@@ -393,14 +393,18 @@
       </div>
         <form ngNativeValidate (ngSubmit)="save()">
           <div class="actions">
+            @if (canScan) {
+              <button type="button" class="filebtn" [disabled]="scanBusy || busy" (click)="scan()"><ico name="camera" /> Scanner</button>
+            } @else {
             <label class="filebtn"
               ><ico name="camera" /> Photographier<input
                 type="file"
                 accept="image/*"
                 capture="environment"
                 [disabled]="scanBusy || busy"
-                (change)="files($event)" /></label
-            ><label class="filebtn"
+                (change)="files($event)" /></label>
+            }
+            <label class="filebtn"
               ><ico name="upload" /> Importer<input
                 type="file"
                 accept="image/*"

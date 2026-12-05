@@ -33,11 +33,13 @@ import {
   dateLabel,
   cents,
   picture,
-  extract,
   report,
   csv,
   expensePdf,
 } from "./ledger";
+import { extract } from "./receipt";
+import { readLines } from "./ocr";
+import { canScan, scanPages } from "./scanner";
 const today = iso(new Date()),
   empty = () => ({
     id: "",
@@ -48,23 +50,6 @@ const today = iso(new Date()),
     vat: "",
     memo: "",
   });
-type OCRClient = Pick<typeof import("tesseract.js"), "createWorker">;
-let ocrClient: Promise<OCRClient> | undefined;
-function loadOCR(): Promise<OCRClient> {
-  if (ocrClient) return ocrClient;
-  ocrClient = new Promise<OCRClient>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = new URL("ocr/client.js", document.baseURI).href;
-    script.onload = () => {
-      const client = (window as Window & { Tesseract?: OCRClient }).Tesseract;
-      if (client?.createWorker) resolve(client);
-      else reject(new Error("Le moteur OCR est indisponible."));
-    };
-    script.onerror = () => reject(new Error("Chargement du moteur OCR impossible."));
-    document.head.appendChild(script);
-  }).catch((error) => { ocrClient = undefined; throw error; });
-  return ocrClient;
-}
 const JPEG_URL = "data:image/jpeg;base64,";
 const toUrl = (b: Uint8Array) => JPEG_URL + toBase64(b);
 const fromUrl = (u: string) => fromBase64(u.slice(JPEG_URL.length));
@@ -286,10 +271,26 @@ class App {
     this.images.splice(i, 1);
     this.imagesChanged = true;
   }
+  canScan = canScan();
   async files(ev: Event) {
     const input = ev.target as HTMLInputElement;
     const files = Array.from(input.files || []);
     input.value = "";
+    await this.ingest(files);
+  }
+  async scan() {
+    if (this.scanBusy) return;
+    try {
+      const pages = await scanPages(Math.max(1, 8 - this.images.length));
+      await this.ingest(pages);
+    } catch (e) {
+      this.scanText = "";
+      this.err = String((e as Error)?.message ?? e);
+      this.cd.markForCheck();
+    }
+  }
+  /** Ajoute les pages, lit le texte localement et pré-remplit les champs encore vides. */
+  async ingest(files: Blob[]) {
     if (!files.length || this.scanBusy) return;
     if (files.length + this.images.length > 8) {
       this.err = "Maximum huit pages par dépense.";
@@ -298,7 +299,6 @@ class App {
     const seq = ++this.scanSeq;
     this.scanBusy = true;
     this.err = "";
-    let worker: import("tesseract.js").Worker | undefined;
     try {
       const imgs = [];
       for (const f of files) {
@@ -310,37 +310,23 @@ class App {
         this.cd.markForCheck();
       }
       this.scanText = "Lecture du justificatif…";
-      const { createWorker } = await loadOCR();
-      worker = await createWorker("fra", 1, {
-        workerPath: new URL("ocr/worker.js", document.baseURI).href,
-        corePath: new URL("ocr/core.js", document.baseURI).href,
-        langPath: new URL("ocr", document.baseURI).href,
-        workerBlobURL: false,
-        logger: (m) => {
-          if (seq === this.scanSeq && m.status === "recognizing text")
-            this.scanText =
-              "Lecture OCR · " + Math.round(100 * m.progress) + " %";
-          this.cd.markForCheck();
-        },
-      });
+      this.cd.markForCheck();
       for (const img of imgs) {
+        const lines = await readLines(img, (p) => {
+          if (seq === this.scanSeq) { this.scanText = "Lecture OCR · " + p + " %"; this.cd.markForCheck(); }
+        });
         if (seq !== this.scanSeq) return;
-        const { data } = await worker.recognize(img);
-        if (seq !== this.scanSeq) return;
-        const vals = extract(data.text);
-        for (const key of Object.keys(vals) as (keyof typeof vals)[])
-          if (!this.form[key] && vals[key])
-            this.draft.update((f) => ({ ...f, [key]: vals[key] }));
+        const found = extract(lines);
+        for (const key of ["merchant", "day", "category", "gross", "vat"] as const)
+          if (!this.form[key] && found[key]) this.draft.update((f) => ({ ...f, [key]: found[key] }));
       }
-      this.scanText =
-        "Lecture terminée. Vérifiez les champs avant l’enregistrement.";
+      this.scanText = "Lecture terminée. Vérifiez les champs avant l’enregistrement.";
     } catch {
       if (seq === this.scanSeq)
         this.scanText = this.images.length
           ? "Vérifiez les données ou complétez-les manuellement."
           : "Image illisible. Importez une photo JPEG ou PNG.";
     } finally {
-      if (worker) await worker.terminate();
       if (seq === this.scanSeq) this.scanBusy = false;
       this.cd.markForCheck();
     }

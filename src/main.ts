@@ -401,7 +401,7 @@ class App {
       this.cd.markForCheck();
     }
   }
-  private where = "Fichiers > Sur mon iPhone > ÉpiFrais > Exports";
+  private where = "Fichiers > Sur mon iPhone > Outlay > Exports";
 
   // ----- archives -----
   archiveYear() {
@@ -422,14 +422,14 @@ class App {
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, await this.vault.listArchived(name), "Archive-" + name);
       this.exported.add(name);
-      await shareFile(this.fs, res.path, t("Archive ÉpiFrais {name}", { name }));
+      await shareFile(this.fs, res.path, t("Archive Outlay {name}", { name }));
       return t("Export créé ({mb} Mo). Enregistrez-le dans Fichiers ou iCloud Drive ; copie aussi dans {where}.", { mb: megabytes(res.bytes), where: this.where });
     });
   }
   exportEverything() {
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, await this.vault.all(), "Tout");
-      await shareFile(this.fs, res.path, t("Sauvegarde ÉpiFrais"));
+      await shareFile(this.fs, res.path, t("Sauvegarde Outlay"));
       return t("Sauvegarde complète créée ({mb} Mo).", { mb: megabytes(res.bytes) });
     });
   }
@@ -530,7 +530,7 @@ class App {
     this.exporting = true;
     this.message = "";
     try {
-      await this.output(`EpiFrais-${this.month() || "tous"}.csv`, new TextEncoder().encode(csv([...this.filtered()])));
+      await this.output(`Outlay-${this.month() || "tous"}.csv`, new TextEncoder().encode(csv([...this.filtered()])));
     } catch (e) {
       this.message = this.failure(e);
     } finally {
@@ -542,7 +542,7 @@ class App {
     if (!this.filtered().length || this.exporting) return;
     return this.task(async () => {
       const res = await exportZip(this.vault, this.fs, [...this.filtered()], this.month() || "Tout");
-      await shareFile(this.fs, res.path, t("Export ÉpiFrais"));
+      await shareFile(this.fs, res.path, t("Export Outlay"));
       return t("Export créé ({mb} Mo) : restaurable depuis Réglages.", { mb: megabytes(res.bytes) });
     });
   }

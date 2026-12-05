@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>ÉpiFrais</string>
+	<string>Outlay</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -29,9 +29,9 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>ÉpiFrais utilise l’appareil photo pour photographier vos justificatifs. Les photos restent sur votre iPhone.</string>
+	<string>Outlay utilise l’appareil photo pour photographier vos justificatifs. Les photos restent sur votre iPhone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ÉpiFrais lit les photos de justificatifs que vous choisissez dans votre photothèque.</string>
+	<string>Outlay lit les photos de justificatifs que vous choisissez dans votre photothèque.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Cette autorisation permet d’afficher des publicités plus pertinentes dans la version gratuite. Vos justificatifs ne sont jamais utilisés.</string>
 	<key>SKAdNetworkItems</key>

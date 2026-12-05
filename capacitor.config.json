@@ -1,6 +1,6 @@
 {
-  "appId": "fr.epicraft.epifrais",
-  "appName": "ÉpiFrais",
+  "appId": "fr.epicraft.outlay",
+  "appName": "Outlay",
   "webDir": "dist/app/browser",
   "ios": {
     "contentInset": "always",

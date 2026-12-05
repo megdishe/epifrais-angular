@@ -1,4 +1,4 @@
-# Publier ÉpiFrais sur l'App Store
+# Publier Outlay sur l'App Store
 
 État du code : l'application compile et sa logique de stockage, d'archives, d'export et de restauration est testée
 (`npm test`, plus un parcours dans Chromium). **Ce qui n'a jamais été exécuté** : le build Xcode, l'installation sur iPhone,
@@ -11,7 +11,7 @@ Le workflow `.github/workflows/testflight.yml` compile l'app sur un Mac de GitHu
 de l'onglet Actions les montre).
 
 1. Compte Apple Developer actif ; noter l'**identifiant d'équipe** (developer.apple.com > Membership).
-2. App Store Connect > Apps > « + » : créer l'app avec l'identifiant de bundle `fr.epicraft.epifrais` (à enregistrer
+2. App Store Connect > Apps > « + » : créer l'app avec l'identifiant de bundle `fr.epicraft.outlay` (à enregistrer
    d'abord dans Certificates, Identifiers & Profiles > Identifiers si besoin).
 3. App Store Connect > Utilisateurs et accès > Intégrations > clé d'API : créer une clé avec le rôle **Admin** (nécessaire
    pour que la signature automatique crée les certificats). Télécharger le fichier `.p8` (une seule fois) ; noter
@@ -34,7 +34,7 @@ d'onglets, la feuille de partage pour les PDF et ZIP, puis la liste de la sectio
 
 ## 1. Comptes à ouvrir (par vous)
 - **Apple Developer Program** (99 €/an) au nom d'EPICRAFT FRANCE (numéro D-U-N-S demandé pour une société).
-- **AdMob** (admob.google.com) : créer l'app iOS « ÉpiFrais » et une unité « Bannière ».
+- **AdMob** (admob.google.com) : créer l'app iOS « Outlay » et une unité « Bannière ».
 - Un Mac avec **Xcode 16 ou plus récent**.
 
 ## 2. À remplacer dans le code
@@ -45,18 +45,18 @@ d'onglets, la feuille de partage pour les PDF et ZIP, puis la liste de la sectio
 | `ios/App/App/Info.plist` → `SKAdNetworkItems` | liste complète des identifiants fournie par Google (la liste actuelle n'en contient qu'un) |
 | `src/config.ts` → `subscriptionId` | identifiant du produit créé à l'étape 3 |
 | `src/config.ts` → `legal.*` | URL réelles des pages légales (étape 5) |
-| Xcode → cible App → Signing | votre équipe Apple ; le bundle id est `fr.epicraft.epifrais` |
+| Xcode → cible App → Signing | votre équipe Apple ; le bundle id est `fr.epicraft.outlay` |
 
 `npm run release:check` échoue tant que les identifiants de test Google sont présents.
 
 ## 3. App Store Connect
-1. Créer l'app (bundle id `fr.epicraft.epifrais`).
+1. Créer l'app (bundle id `fr.epicraft.outlay`).
 2. **Abonnement** : groupe d'abonnements, produit annuel (identifiant = `subscriptionId`), prix (la page des conditions
    mentionne « le prix affiché dans l'application fait foi »), nom et description localisés en français.
 3. **Contrat « Apps payantes »** + coordonnées bancaires et fiscales (obligatoires pour vendre un abonnement).
 4. **App Privacy (étiquettes)** : à renseigner d'après la politique de confidentialité. Avec AdMob et suivi activé :
    identifiant de l'appareil / données publicitaires **utilisés pour le suivi**, données de diagnostic et d'usage ; rien
-   d'autre n'est collecté par ÉpiFrais. Vérifiez contre la documentation AdMob à jour.
+   d'autre n'est collecté par Outlay. Vérifiez contre la documentation AdMob à jour.
 5. Lien « Politique de confidentialité » et lien de « Support » obligatoires.
 6. Questionnaire de classification d'âge, captures d'écran iPhone, description, mots-clés.
 7. **Notes pour l'examinateur** : indiquer que l'abonnement se teste via un compte sandbox, que les données restent sur
@@ -65,7 +65,7 @@ d'onglets, la feuille de partage pour les PDF et ZIP, puis la liste de la sectio
 ## 4. Vérifications sur iPhone (liste de contrôle)
 - [ ] Prise de photo (autorisation caméra) et import depuis Photos ; lecture OCR hors ligne (mode avion).
 - [ ] Enregistrer une dépense, fermer l'app, la rouvrir : la dépense est toujours là.
-- [ ] Les fichiers apparaissent dans Fichiers > Sur mon iPhone > ÉpiFrais.
+- [ ] Les fichiers apparaissent dans Fichiers > Sur mon iPhone > Outlay.
 - [ ] Archiver une année, exporter en ZIP vers Fichiers, supprimer l'archive, **restaurer** depuis Fichiers.
 - [ ] Restaurer une ancienne sauvegarde `.json` de la version web.
 - [ ] PDF et CSV : la feuille de partage s'ouvre ; le PDF contient les photos.

@@ -25,7 +25,7 @@ async function seeded() {
 test("export puis restauration dans un coffre vide : notes, archives et photos identiques", async () => {
   const a = await seeded();
   const res = await exportZip(a.v, a.fs, await a.v.all(), "Tout");
-  assert.match(res.path, /^Exports\/EpiFrais-Tout-\d{4}-\d{2}-\d{2}\.zip$/);
+  assert.match(res.path, /^Exports\/Outlay-Tout-\d{4}-\d{2}-\d{2}\.zip$/);
   assert.equal(res.notes, 2);
   assert.equal(a.fs.files.has(res.path + ".tmp"), false);
 
@@ -151,7 +151,7 @@ test("ZIP de PDF : un PDF par note, nommé date_catégorie_montant en lettres, d
   await a.v.save(note(3, { day: "2025-04-01", category: "Hébergement", gross: 8000, vat: 500 }), [jpegB]);
   const res = await exportPdfZip(a.v, a.fs, await a.v.all(), "2025", async (n, pics) =>
     expensePdf(n, pics.map((p) => "data:image/jpeg;base64," + Buffer.from(p).toString("base64"))));
-  assert.equal(res.path.startsWith("Exports/EpiFrais-Notes-2025-"), true);
+  assert.equal(res.path.startsWith("Exports/Outlay-Notes-2025-"), true);
   const dir = mkdtempSync(join(tmpdir(), "zip-"));
   const path = join(dir, "p.zip");
   (await import("node:fs")).writeFileSync(path, a.fs.files.get(res.path));

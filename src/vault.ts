@@ -26,7 +26,7 @@ export interface Incoming { expense: Expense; archive?: string; pages: Source[] 
 
 export class QuotaError extends Error {
   constructor(public used: number, public needed: number, public limit: number) {
-    super(t("Espace de stockage ÉpiFrais insuffisant."));
+    super(t("Espace de stockage Outlay insuffisant."));
     this.name = "QuotaError";
   }
 }

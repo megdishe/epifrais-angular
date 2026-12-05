@@ -20,7 +20,7 @@ const safe = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/
 /** Écrit une archive ZIP dans « Exports/ » (visible dans Fichiers) : data.json puis les photos, une par une. */
 export async function exportZip(vault: Vault, fs: FileDriver, notes: Note[], label: string, now = new Date()): Promise<ExportResult> {
   if (!notes.length) throw new Error(t("Rien à exporter."));
-  const name = `Exports/EpiFrais-${safe(label)}-${now.toISOString().slice(0, 10)}.zip`;
+  const name = `Exports/Outlay-${safe(label)}-${now.toISOString().slice(0, 10)}.zip`;
   const tmp = name + ".tmp";
   await fs.remove(tmp);
   let queue: Promise<void> = Promise.resolve();
@@ -74,7 +74,7 @@ export async function exportPdfZip(
   if (!notes.length) throw new Error(t("Rien à exporter."));
   const ordered = [...notes].sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : a.id < b.id ? -1 : 1));
   const names = uniqueNames(ordered, style);
-  const name = `Exports/EpiFrais-Notes-${periodSlug(period)}-${now.toISOString().slice(0, 10)}.zip`;
+  const name = `Exports/Outlay-Notes-${periodSlug(period)}-${now.toISOString().slice(0, 10)}.zip`;
   const tmp = name + ".tmp";
   await fs.remove(tmp);
   let queue: Promise<void> = Promise.resolve();
@@ -105,7 +105,7 @@ export async function exportPdfZip(
   return { path: name, bytes, notes: ordered.length };
 }
 
-const invalid = () => new Error(t("Ce fichier n’est pas une sauvegarde ÉpiFrais valide."));
+const invalid = () => new Error(t("Ce fichier n’est pas une sauvegarde Outlay valide."));
 
 /** Restaure depuis un fichier choisi par l'utilisateur : archive ZIP (v2) ou ancienne sauvegarde JSON (v1). */
 export async function restoreFromFile(vault: Vault, fs: FileDriver, file: File): Promise<number> {

@@ -72,7 +72,7 @@ export class MemoryDriver implements FileDriver {
   async uri() { return null; }
 }
 
-/** Pilote réel : dossier « Documents » de l'app (visible dans Fichiers > Sur mon iPhone > ÉpiFrais). */
+/** Pilote réel : dossier « Documents » de l'app (visible dans Fichiers > Sur mon iPhone > Outlay). */
 export async function capacitorDriver(): Promise<FileDriver> {
   const { Filesystem, Directory } = await import("@capacitor/filesystem");
   const directory = Directory.Documents;

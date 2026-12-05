@@ -4,7 +4,7 @@
 // qu'ils ne sont pas remplacés.
 export const CONFIG = {
   /** Identifiant du produit d'abonnement créé dans App Store Connect (abonnement annuel). */
-  subscriptionId: "fr.epicraft.epifrais.annuel",
+  subscriptionId: "fr.epicraft.outlay.annuel",
   ads: {
     testing: true,
     /** Identifiant d'unité publicitaire « bannière » AdMob (iOS). */

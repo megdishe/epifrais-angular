@@ -1,7 +1,7 @@
 <div class="shell">
   <aside>
     <div class="brand">
-      <img class="logo" src="icon.png" alt="">{{ t('ÉpiFrais') }} </div>
+      <img class="logo" src="icon.png" alt="">{{ t('Outlay') }} </div>
     <nav [attr.aria-label]="t('Navigation principale')">
       @for (
         n of [
@@ -24,7 +24,7 @@
     <header>
       <span class="crumb"
         ><ico name="folder" /> {{ t('Mon espace') }} <i>/</i> <b>{{ label }}</b></span
-      ><span class="mobilebrand"><img class="logo" src="icon.png" alt=""> {{ t('ÉpiFrais') }}</span
+      ><span class="mobilebrand"><img class="logo" src="icon.png" alt=""> {{ t('Outlay') }}</span
       ><span class="plan">{{ premium ? t("Illimité") : t("Gratuit") }}</span>
     </header>
     <main>
@@ -80,7 +80,7 @@
             <div class="orbit o2"></div>
             <div class="sheet back"></div>
             <div class="sheet ticket">
-              <div class="ticketbrand">é.</div>
+              <div class="ticketbrand">o.</div>
               <strong>{{ t('JUSTIFICATIF') }}</strong>
               <div class="dashes"></div>
               <div class="line"></div>
@@ -300,7 +300,7 @@
         </section>
         <section class="panel pad">
           <h3>{{ t('Stockage sur cet iPhone') }}</h3>
-          <p> {{ t('Vos dépenses et vos photos restent dans l’espace d’ÉpiFrais sur l’iPhone ; aucune n’est envoyée à un serveur. Elles apparaissent dans l’app Fichiers (Sur mon iPhone > ÉpiFrais). Si vous perdez l’iPhone sans sauvegarde, elles sont perdues : exportez régulièrement.') }} </p>
+          <p> {{ t('Vos dépenses et vos photos restent dans l’espace d’Outlay sur l’iPhone ; aucune n’est envoyée à un serveur. Elles apparaissent dans l’app Fichiers (Sur mon iPhone > Outlay). Si vous perdez l’iPhone sans sauvegarde, elles sont perdues : exportez régulièrement.') }} </p>
           <p>{{ t("{n} dépense(s) · {mb} Mo", { n: usage.notes + usage.archived, mb: megabytes(usage.bytes) }) }}</p>
           @if (!premium) {
             <div class="meter" role="img" [attr.aria-label]="t('Espace utilisé : {pct} %', { pct: meter })"><i [style.width.%]="meter"></i></div>
@@ -313,7 +313,7 @@
             <label class="filebtn"> {{ t('Restaurer depuis un export') }} <input type="file" accept=".zip,.json,application/zip,application/json" [disabled]="storageBusy" (change)="restore($event)" />
             </label>
           </div>
-          <p> {{ t('La restauration accepte les exports ZIP d’ÉpiFrais et les anciennes sauvegardes .json de la version web. Une dépense déjà présente est remplacée par celle du fichier.') }} </p>
+          <p> {{ t('La restauration accepte les exports ZIP d’Outlay et les anciennes sauvegardes .json de la version web. Une dépense déjà présente est remplacée par celle du fichier.') }} </p>
         </section>
         <section class="panel pad">
           <h3>{{ premium ? t("Abonnement actif") : t("Stockage illimité") }}</h3>

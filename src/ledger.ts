@@ -91,7 +91,7 @@ export async function report(
     doc.rect(0, 0, 210, 39, "F");
     doc.setTextColor(222, 239, 181);
     doc.setFontSize(10);
-    text("ÉPIFRAIS  /  " + name.slice(0, 60), 13, 12);
+    text("OUTLAY  /  " + name.slice(0, 60), 13, 12);
     doc.setTextColor(255);
     doc.setFontSize(21);
     text(s, 13, 26);
@@ -175,7 +175,7 @@ export async function report(
     text(t("Page") + " " + i + " / " + doc.getNumberOfPages(), 197, 290, true);
   }
   return {
-    name: "EpiFrais-" + title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") + ".pdf",
+    name: "Outlay-" + title.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") + ".pdf",
     bytes: new Uint8Array(doc.output("arraybuffer")),
   };
 }
@@ -196,7 +196,7 @@ export function csv(list: Expense[]): string {
  * PDF d'une note : uniquement le justificatif (une page par photo), avec en-tête et pied de page
  * de métadonnées. Aucun tableau, aucune page supplémentaire.
  */
-export async function expensePdf(e: Expense, photos: string[], appName = "ÉpiFrais"): Promise<Uint8Array> {
+export async function expensePdf(e: Expense, photos: string[], appName = "Outlay"): Promise<Uint8Array> {
   const { jsPDF } = await import("jspdf");
   const doc = new jsPDF({ compress: true, format: "a4" });
   const txt = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");

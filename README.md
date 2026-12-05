@@ -1,4 +1,4 @@
-# ÉpiFrais
+# Outlay
 
 Application iPhone (Capacitor + Angular) pour scanner des justificatifs et préparer des notes de frais.
 Les données restent sur l'appareil : pas de compte, pas de serveur.

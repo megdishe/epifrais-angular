@@ -829,3 +829,11 @@ dd {
 
 .devicealert{display:grid;gap:10px;margin-bottom:16px}
 .devicealert p{margin:0}
+
+.socials{display:grid;gap:9px}
+.socials .identity{width:100%;text-align:center;margin:0}
+.socials button.identity{opacity:.55;cursor:not-allowed}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:#536558;font-size:14px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid #cbd2c4}
+.modal>.socials,.modal>.or,.modal>.guide-link{margin-inline:22px}
+.modal>.socials{margin-top:4px}

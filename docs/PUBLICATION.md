@@ -5,6 +5,33 @@
 les achats StoreKit, les bannières AdMob, les fenêtres de consentement (UMP) et de suivi (ATT), le partage iOS.
 Un premier passage sur un vrai iPhone (et en TestFlight) est indispensable avant toute soumission.
 
+## 0. Envoyer une première version sur TestFlight (sans Mac)
+Le workflow `.github/workflows/testflight.yml` compile l'app sur un Mac de GitHub et l'envoie à TestFlight. Il n'a **jamais
+été exécuté** : prévoyez un ou deux essais pour corriger d'éventuelles erreurs de signature ou de compilation (le journal
+de l'onglet Actions les montre).
+
+1. Compte Apple Developer actif ; noter l'**identifiant d'équipe** (developer.apple.com > Membership).
+2. App Store Connect > Apps > « + » : créer l'app avec l'identifiant de bundle `fr.epicraft.epifrais` (à enregistrer
+   d'abord dans Certificates, Identifiers & Profiles > Identifiers si besoin).
+3. App Store Connect > Utilisateurs et accès > Intégrations > clé d'API : créer une clé avec le rôle **Admin** (nécessaire
+   pour que la signature automatique crée les certificats). Télécharger le fichier `.p8` (une seule fois) ; noter
+   l'identifiant de la clé et l'identifiant de l'émetteur.
+4. GitHub > dépôt > Settings > Secrets and variables > Actions > New repository secret :
+   - `APPLE_TEAM_ID` : identifiant d'équipe ;
+   - `APPSTORE_KEY_ID` et `APPSTORE_ISSUER_ID` ;
+   - `APPSTORE_KEY_P8_BASE64` : contenu du `.p8` encodé en base64 (`base64 -i AuthKey_XXXX.p8 | pbcopy` sur Mac,
+     `base64 -w0 AuthKey_XXXX.p8` sous Linux).
+   Ne collez jamais ces valeurs dans une conversation ni dans le dépôt.
+5. GitHub > Actions > TestFlight > Run workflow. Après quelques minutes, la version apparaît dans App Store Connect >
+   TestFlight (traitement Apple : 10 à 30 minutes). Ajoutez-vous comme testeur interne et installez via l'app TestFlight.
+6. Pour tester l'abonnement : créez le produit d'abonnement (étape 3 ci-dessous), puis utilisez un **compte testeur
+   sandbox** (App Store Connect > Utilisateurs et accès > Sandbox). Les publicités de cette version sont des pubs de test
+   Google, normales avant la publication.
+
+À regarder en premier sur l'iPhone : la lecture OCR (elle utilise un Web Worker dont le chargement depuis l'app n'a pas pu
+être vérifié ici ; en cas d'échec la saisie manuelle reste possible), la place de la bannière par rapport à la barre
+d'onglets, la feuille de partage pour les PDF et ZIP, puis la liste de la section 4.
+
 ## 1. Comptes à ouvrir (par vous)
 - **Apple Developer Program** (99 €/an) au nom d'EPICRAFT FRANCE (numéro D-U-N-S demandé pour une société).
 - **AdMob** (admob.google.com) : créer l'app iOS « ÉpiFrais » et une unité « Bannière ».

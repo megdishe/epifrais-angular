@@ -16,11 +16,15 @@ npm ci
 npm test                # logique de stockage, quota, archives, ZIP, restauration, pilote IndexedDB
 npm run build           # compile l'app web
 npm run build:web       # idem, avec des chemins relatifs (sortie : dist/app/browser)
+npm run deploy:free     # build:web puis déploiement sur Cloudflare Pages
 ```
 
 ## Déploiement
 - **GitHub Pages** : automatique à chaque push sur `main` (`.github/workflows/pages.yml`), pages légales à la racine
   et app web sous `/app/`.
+- **Cloudflare Pages** : `npm run deploy:free` (projet `epicraft-outlay`). Une fois : `npx wrangler login`
+  (ou variables `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID`), puis
+  `npx wrangler pages project create epicraft-outlay --production-branch=main`.
 
 Architecture : `src/vault.ts` (fichiers JPEG + index atomique + quota), `src/archive.ts` (ZIP en flux, restauration),
 `src/fs.ts` (pilote de fichiers : IndexedDB, ou mémoire pour les tests), `src/main.ts`.

@@ -1,5 +1,5 @@
 // Accès aux fichiers de l'appareil, derrière une interface minimale pour pouvoir
-// tester toute la logique sans iPhone (pilote en mémoire) et sans dépendre du plugin.
+// tester toute la logique sans navigateur (pilote en mémoire).
 export interface FileDriver {
   /** Contenu entier, ou null si le fichier n'existe pas. */
   read(path: string): Promise<Uint8Array | null>;
@@ -72,52 +72,91 @@ export class MemoryDriver implements FileDriver {
   async uri() { return null; }
 }
 
-/** Pilote réel : dossier « Documents » de l'app (visible dans Fichiers > Sur mon iPhone > Outlay). */
-export async function capacitorDriver(): Promise<FileDriver> {
-  const { Filesystem, Directory } = await import("@capacitor/filesystem");
-  const directory = Directory.Documents;
-  const exists = (e: unknown) => /not exist|no such|not found|does not/i.test(String((e as Error)?.message ?? e));
-  const ensureParent = async (path: string) => {
-    const i = path.lastIndexOf("/");
-    if (i > 0) await Filesystem.mkdir({ path: path.slice(0, i), directory, recursive: true }).catch(() => undefined);
+/**
+ * Pilote réel : fichiers stockés dans IndexedDB, sur l'appareil, sans serveur.
+ * Une entrée par fichier (clé = chemin, valeur = Blob) : l'ajout (append) et la lecture partielle
+ * (readRange) ne chargent pas tout le fichier en mémoire. `factory` ne sert qu'aux tests.
+ */
+export async function webDriver(factory: IDBFactory = indexedDB): Promise<FileDriver> {
+  const STORE = "files";
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const open = factory.open("outlay-files", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error ?? new Error("Stockage indisponible."));
+    open.onblocked = () => reject(new Error("Stockage indisponible."));
+  });
+  const fail = (e: unknown) => {
+    const name = (e as DOMException | undefined)?.name;
+    return name === "QuotaExceededError" ? new Error("No space left on device") : ((e as Error) ?? new Error("Stockage indisponible."));
   };
+  /** Exécute `work` dans une transaction ; le résultat n'est rendu qu'une fois la transaction validée. */
+  const run = <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore, done: (v: T) => void) => void): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      let result!: T;
+      const tx = db.transaction(STORE, mode);
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(fail(tx.error));
+      tx.onabort = () => reject(fail(tx.error));
+      work(tx.objectStore(STORE), (v) => (result = v));
+    });
+  const under = (path: string) => IDBKeyRange.bound(path + "/", path + "/\uffff");
+  const missing = () => new Error("Fichier introuvable.");
+  const blobOf = (data: Uint8Array) => new Blob([data as BlobPart]);
+  const getBlob = (path: string) =>
+    run<Blob | undefined>("readonly", (st, done) => {
+      st.get(path).onsuccess = (ev) => done((ev.target as IDBRequest<Blob | undefined>).result);
+    });
   return {
     async read(path) {
-      try { return fromBase64((await Filesystem.readFile({ path, directory })).data as string); }
-      catch (e) { if (exists(e)) return null; throw e; }
+      const b = await getBlob(path);
+      return b ? new Uint8Array(await b.arrayBuffer()) : null;
     },
     async readRange(path, offset, length) {
-      const r = await Filesystem.readFile({ path, directory, offset, length });
-      return fromBase64(r.data as string);
+      const b = await getBlob(path);
+      if (!b) throw missing();
+      return new Uint8Array(await b.slice(offset, offset + length).arrayBuffer());
     },
-    async write(path, data) {
-      await ensureParent(path);
-      await Filesystem.writeFile({ path, directory, data: toBase64(data), recursive: true });
-    },
-    async append(path, data) {
-      await ensureParent(path);
-      await Filesystem.appendFile({ path, directory, data: toBase64(data) });
-    },
+    write: (path, data) => run<void>("readwrite", (st) => void st.put(blobOf(data), path)),
+    append: (path, data) =>
+      run<void>("readwrite", (st) => {
+        st.get(path).onsuccess = (ev) => {
+          const old = (ev.target as IDBRequest<Blob | undefined>).result;
+          st.put(new Blob(old ? [old, data as BlobPart] : [data as BlobPart]), path);
+        };
+      }),
     async rename(from, to) {
-      await ensureParent(to);
-      await Filesystem.deleteFile({ path: to, directory }).catch(() => undefined); // rename natif refuse d'écraser
-      await Filesystem.rename({ from, to, directory, toDirectory: directory });
+      let found = true;
+      await run<void>("readwrite", (st) => {
+        st.get(from).onsuccess = (ev) => {
+          const b = (ev.target as IDBRequest<Blob | undefined>).result;
+          if (!b) { found = false; return; }
+          st.put(b, to); // écrase la destination
+          st.delete(from);
+        };
+      });
+      if (!found) throw missing();
     },
-    async remove(path) {
-      try {
-        const s = await Filesystem.stat({ path, directory });
-        if (s.type === "directory") await Filesystem.rmdir({ path, directory, recursive: true });
-        else await Filesystem.deleteFile({ path, directory });
-      } catch (e) { if (!exists(e)) throw e; }
-    },
+    remove: (path) =>
+      run<void>("readwrite", (st) => {
+        st.delete(path);
+        st.delete(under(path));
+      }),
     async size(path) {
-      try { return (await Filesystem.stat({ path, directory })).size; }
-      catch (e) { if (exists(e)) return null; throw e; }
+      return (await getBlob(path))?.size ?? null;
     },
-    async list(dir) {
-      try { return (await Filesystem.readdir({ path: dir, directory })).files.map((f) => f.name); }
-      catch (e) { if (exists(e)) return []; throw e; }
-    },
-    async uri(path) { return (await Filesystem.getUri({ path, directory })).uri; },
+    list: (dir) =>
+      run<string[]>("readonly", (st, done) => {
+        const out = new Set<string>();
+        const range = dir ? under(dir) : undefined;
+        st.openKeyCursor(range).onsuccess = (ev) => {
+          const cur = (ev.target as IDBRequest<IDBCursor | null>).result;
+          if (!cur) { done([...out]); return; }
+          const key = String(cur.key);
+          out.add((dir ? key.slice(dir.length + 1) : key).split("/")[0]);
+          cur.continue();
+        };
+      }),
+    async uri() { return null; },
   };
 }

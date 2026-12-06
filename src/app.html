@@ -346,19 +346,11 @@
           <h3>{{ premium ? t("Abonnement actif") : t("Stockage illimité") }}</h3>
           @if (premium) {
             <p>{{ t('Merci. Votre abonnement supprime la limite de 500 Mo et les publicités.') }}</p>
-            @if (native) { <button [disabled]="storageBusy" (click)="manageSubscription()">{{ t('Gérer l’abonnement') }}</button> }
           } @else {
             <p>
               {{ t("L’abonnement annuel{price} supprime la limite de 500 Mo (jusqu’à la place libre de l’iPhone) et les publicités. Il se renouvelle automatiquement et se résilie à tout moment dans les réglages de votre compte Apple. Si vous résiliez, vos données sont conservées ; seul l’ajout au-delà de 500 Mo est bloqué.", { price: price ? " (" + price + " " + t("par an") + ")" : "" }) }}
             </p>
-            @if (native) {
-              <div class="actions">
-                <button class="primary" [disabled]="storageBusy" (click)="subscribe()">{{ t('S’abonner') }}</button>
-                <button [disabled]="storageBusy" (click)="restorePurchases()">{{ t('Restaurer mes achats') }}</button>
-              </div>
-            } @else {
-              <p>{{ t('L’abonnement est disponible dans l’application iPhone.') }}</p>
-            }
+            <p>{{ t('L’abonnement est disponible dans l’application iPhone.') }}</p>
           }
         </section>
         <section class="panel pad">
@@ -366,7 +358,6 @@
           <div class="actions">
             <button (click)="privacyUrl()">{{ t('Politique de confidentialité') }}</button>
             <button (click)="termsUrl()">{{ t('Conditions d’utilisation') }}</button>
-            @if (native && !premium) { <button (click)="adChoices()">{{ t('Choix publicitaires') }}</button> }
           </div>
         </section>
         <section class="panel pad">
@@ -395,9 +386,6 @@
       </div>
         <form ngNativeValidate (ngSubmit)="save()">
           <div class="actions">
-            @if (canScan) {
-              <button type="button" class="filebtn" [disabled]="scanBusy || busy" (click)="scan()"><ico name="camera" /> {{ t('Scanner') }}</button>
-            } @else {
             <label class="filebtn"
               ><ico name="camera" /> {{ t('Photographier') }}<input
                 type="file"
@@ -405,7 +393,6 @@
                 capture="environment"
                 [disabled]="scanBusy || busy"
                 (change)="files($event)" /></label>
-            }
             <label class="filebtn"
               ><ico name="upload" /> {{ t('Importer') }}<input
                 type="file"

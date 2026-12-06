@@ -5,10 +5,8 @@
   "scripts": {
     "build": "node scripts/assets.mjs && ng build",
     "test": "node --test \"tests/*.test.mjs\"",
-    "ios:sync": "npm run build && cap sync ios",
-    "ios:open": "cap open ios",
-    "release:check": "node scripts/release-check.mjs",
-    "build:web": "node scripts/assets.mjs && ng build --base-href ./"
+    "build:web": "node scripts/assets.mjs && ng build --base-href ./",
+    "deploy:free": "npm run build:web && npx --yes wrangler@4.170.0 pages deploy dist/app/browser --project-name=epicraft-outlay --branch=main"
   },
   "keywords": [],
   "author": "",
@@ -22,15 +20,6 @@
     "@angular/core": "22.3.0",
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
-    "@capacitor-community/admob": "^9.0.0",
-    "@capacitor/browser": "^9.0.2",
-    "@capacitor/core": "^9.1.0",
-    "@capacitor/device": "^9.0.2",
-    "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/ios": "^9.1.0",
-    "@capacitor/share": "^9.0.2",
-    "@capgo/capacitor-document-scanner": "^9.0.0",
-    "@capgo/native-purchases": "^9.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
     "fflate": "^0.8.3",
     "jose": "6.3.0",
@@ -43,8 +32,8 @@
   },
   "private": true,
   "devDependencies": {
-    "@capacitor/cli": "^9.1.0",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.9"
   },
   "engines": {
     "node": ">=24"

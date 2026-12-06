@@ -1,10 +1,4 @@
-// Lecture de texte locale : Apple Vision sur iPhone, Tesseract (dans le navigateur) sinon.
-import { registerPlugin } from "@capacitor/core";
-import { isNative } from "./native";
-import { rowsFromBoxes, Box } from "./receipt";
-
-interface ReceiptOCRPlugin { recognize(o: { image: string }): Promise<{ lines: Box[] }> }
-const Vision = registerPlugin<ReceiptOCRPlugin>("ReceiptOCR");
+// Lecture de texte locale : Tesseract, exécuté dans le navigateur (aucune image n'est envoyée).
 
 type OCRClient = Pick<typeof import("tesseract.js"), "createWorker">;
 let client: Promise<OCRClient> | undefined;
@@ -27,10 +21,6 @@ function loadTesseract(): Promise<OCRClient> {
 
 /** Lit une image (data URL JPEG) et renvoie les lignes de texte dans l'ordre de lecture. */
 export async function readLines(image: string, progress: (pct: number) => void = () => {}): Promise<string[]> {
-  if (isNative()) {
-    const { lines } = await Vision.recognize({ image });
-    return rowsFromBoxes(lines);
-  }
   const { createWorker } = await loadTesseract();
   const worker = await createWorker("fra", 1, {
     workerPath: new URL("ocr/worker.js", document.baseURI).href,

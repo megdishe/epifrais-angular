@@ -1,9 +1,0 @@
-{
-  "appId": "fr.epicraft.outlay",
-  "appName": "Outlay",
-  "webDir": "dist/app/browser",
-  "ios": {
-    "contentInset": "always",
-    "limitsNavigationsToAppBoundDomains": false
-  }
-}

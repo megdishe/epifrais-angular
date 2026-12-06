@@ -15,12 +15,12 @@ import {
 import { FormsModule } from "@angular/forms";
 import { Icon } from "./icon";
 import { Vault, QuotaError, allowance, FREE_LIMIT, type Note, type ArchiveInfo, type Usage } from "./vault";
-import { capacitorDriver, fromBase64, toBase64, type FileDriver } from "./fs";
+import { webDriver, fromBase64, toBase64, type FileDriver } from "./fs";
 import { exportZip, exportPdfZip, restoreFromFile } from "./archive";
 import { pdfName } from "./naming";
-import { nativeBilling, noBilling, type Billing } from "./billing";
-import { nativeAds, noAds, type Ads } from "./ads";
-import { isNative, openUrl, shareFile } from "./native";
+import { noBilling, type Billing } from "./billing";
+import { noAds, type Ads } from "./ads";
+import { openUrl, shareFile } from "./share";
 import { CONFIG } from "./config";
 import {
   cats,
@@ -41,7 +41,6 @@ import { extract } from "./receipt";
 import { t, lang, setLang } from "./i18n";
 import type { AmountStyle } from "./naming";
 import { readLines } from "./ocr";
-import { canScan, scanPages } from "./scanner";
 import { pdfToJpegs } from "./pdfimport";
 const today = iso(new Date()),
   empty = () => ({
@@ -89,7 +88,6 @@ class App {
   yearToArchive = "";
   premium = false;
   price: string | null = null;
-  native = isNative();
   month = signal(today.slice(0, 7));
   cat = signal("");
   search = signal("");
@@ -183,9 +181,7 @@ class App {
   async ngOnInit() {
     this.applyTheme();
     try {
-      this.fs = await capacitorDriver();
-      this.billing = this.native ? await nativeBilling() : noBilling;
-      this.ads = this.native ? await nativeAds() : noAds;
+      this.fs = await webDriver();
       this.vault = new Vault(this.fs, async (used) => allowance(this.premium, used, null));
       this.premium = await this.billing.isPremium();
       void this.billing.price().then((p) => { this.price = p; this.cd.markForCheck(); });
@@ -283,7 +279,6 @@ class App {
     this.images.splice(i, 1);
     this.imagesChanged = true;
   }
-  canScan = canScan();
   theme = signal<"auto" | "light" | "dark">(((): "auto" | "light" | "dark" => { try { const v = localStorage.getItem("app.theme"); return v === "light" || v === "dark" ? v : "auto"; } catch { return "auto"; } })());
   themeOptions: { id: "auto" | "light" | "dark"; icon: string; label: string; hint: string }[] = [
     { id: "light", icon: "sun", label: "Jour", hint: "Fond clair" },
@@ -335,17 +330,6 @@ class App {
       return;
     }
     await this.ingest(blobs);
-  }
-  async scan() {
-    if (this.scanBusy) return;
-    try {
-      const pages = await scanPages(Math.max(1, 8 - this.images.length));
-      await this.ingest(pages);
-    } catch (e) {
-      this.scanText = "";
-      this.err = String((e as Error)?.message ?? e);
-      this.cd.markForCheck();
-    }
   }
   /** Ajoute les pages, lit le texte localement et pré-remplit les champs encore vides. */
   async ingest(files: Blob[]) {
@@ -601,33 +585,7 @@ class App {
     });
   }
 
-  // ----- abonnement et confidentialité -----
-  private async applyPremium(change: () => Promise<boolean>, yes: string, no: string) {
-    this.storageBusy = true;
-    this.message = "";
-    try {
-      this.premium = await change();
-      this.message = this.premium ? yes : no;
-      this.syncAds();
-    } catch (e) {
-      this.message = this.failure(e);
-    } finally {
-      this.storageBusy = false;
-      this.cd.markForCheck();
-    }
-  }
-  subscribe() {
-    return this.applyPremium(() => this.billing.purchase(), t("Merci ! Stockage illimité activé, sans publicité."), t("Achat annulé."));
-  }
-  restorePurchases() {
-    return this.applyPremium(() => this.billing.restore(), t("Abonnement retrouvé : stockage illimité activé."), t("Aucun abonnement actif trouvé pour ce compte Apple."));
-  }
-  manageSubscription() {
-    return this.billing.manage().catch((e) => { this.message = this.failure(e); this.cd.markForCheck(); });
-  }
-  adChoices() {
-    return this.ads.privacyChoices().catch(() => { this.message = t("Choix de confidentialité indisponible pour le moment."); this.cd.markForCheck(); });
-  }
+  // ----- confidentialité -----
   privacyUrl() { return openUrl(CONFIG.legal.privacy); }
   termsUrl() { return openUrl(CONFIG.legal.terms); }
 }

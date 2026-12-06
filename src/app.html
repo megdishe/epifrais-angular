@@ -9,7 +9,7 @@
           ["expenses", "receipt", t("Dépenses")],
           ["exports", "download", t("Exports")],
           ["archives", "folder", t("Archives")],
-          ["settings", "user", t("Réglages")],
+          ["settings", "gear", t("Réglages")],
         ];
         track n[0]
       ) {
@@ -300,15 +300,24 @@
       }
       @if (view === "settings") {
         <section class="panel pad">
-          <h3>{{ t('Langue') }} · {{ t('Apparence') }}</h3>
-          <div class="actions">
-            <button [class.primary]="lang() === 'fr'" (click)="setLang('fr')">Français</button>
-            <button [class.primary]="lang() === 'en'" (click)="setLang('en')">English</button>
+          <h3>{{ t('Apparence') }}</h3>
+          <div class="optlist" role="radiogroup" [attr.aria-label]="t('Apparence')">
+            @for (o of themeOptions; track o.id) {
+              <button type="button" class="opt" role="radio" [class.on]="theme() === o.id" [attr.aria-checked]="theme() === o.id" (click)="setTheme(o.id)">
+                <span class="optico"><ico [name]="o.icon" /></span>
+                <span class="opttxt"><b>{{ t(o.label) }}</b><small>{{ t(o.hint) }}</small></span>
+                <span class="radio" aria-hidden="true"></span>
+              </button>
+            }
           </div>
-          <div class="actions">
-            <button [class.primary]="theme() === 'auto'" (click)="setTheme('auto')">{{ t('Auto') }}</button>
-            <button [class.primary]="theme() === 'light'" (click)="setTheme('light')">{{ t('Jour') }}</button>
-            <button [class.primary]="theme() === 'dark'" (click)="setTheme('dark')">{{ t('Nuit') }}</button>
+          <h3 class="sub">{{ t('Langue') }}</h3>
+          <div class="seg" role="radiogroup" [attr.aria-label]="t('Langue')">
+            <button type="button" role="radio" [class.on]="lang() === 'fr'" [attr.aria-checked]="lang() === 'fr'" (click)="setLang('fr')">
+              @if (lang() === 'fr') { <ico name="check" /> }Français
+            </button>
+            <button type="button" role="radio" [class.on]="lang() === 'en'" [attr.aria-checked]="lang() === 'en'" (click)="setLang('en')">
+              @if (lang() === 'en') { <ico name="check" /> }English
+            </button>
           </div>
           <label>{{ t('Nom des PDF : montant') }}
             <select [ngModel]="nameStyle()" (ngModelChange)="setNameStyle($event)">

@@ -285,6 +285,11 @@ class App {
   }
   canScan = canScan();
   theme = signal<"auto" | "light" | "dark">(((): "auto" | "light" | "dark" => { try { const v = localStorage.getItem("app.theme"); return v === "light" || v === "dark" ? v : "auto"; } catch { return "auto"; } })());
+  themeOptions: { id: "auto" | "light" | "dark"; icon: string; label: string; hint: string }[] = [
+    { id: "light", icon: "sun", label: "Jour", hint: "Fond clair" },
+    { id: "dark", icon: "moon", label: "Nuit", hint: "Fond sombre, plus doux le soir" },
+    { id: "auto", icon: "contrast", label: "Auto", hint: "Suit les réglages de l’iPhone" },
+  ];
   setTheme(v: "auto" | "light" | "dark") {
     this.theme.set(v);
     try { localStorage.setItem("app.theme", v); } catch { /* ignoré */ }
